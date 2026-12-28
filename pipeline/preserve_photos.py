@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # Preserve new-source remote photos as LOCAL sprite sheets (durable), replacing expiring ru URLs with t indices.
 # Usage: preserve_photos.py <in_data.json> <out_data.json> <sprite_dir> <comma,labels> [max_per_spot] [limit]
-import json, os, sys, io, math, collections, time, random
+import json, os, sys, io, math, collections, time, random, re
 from concurrent.futures import ThreadPoolExecutor
+VIDEO_RX = re.compile(r'\.(mp4|mov|webm|avi|m4v|mkv)(\?|$)', re.I)   # videos aren't photo thumbnails -> skip (keep ru)
+SKIP_HOSTS = [h for h in os.environ.get('CQ_SKIP_HOSTS', '').split(',') if h]   # confirmed-unreachable hosts -> skip (keep ru, still load in users' browsers)
 import urllib.request
 from PIL import Image, ImageOps
 WORKERS = int(os.environ.get('CQ_WORKERS', '20'))
@@ -25,6 +27,8 @@ for s in spots:
     n = 0
     for p in (s.get('ph') or []):
         if p.get('ru') and p.get('s') in LABELS and 't' not in p:
+            if VIDEO_RX.search(p['ru']): continue
+            if any(h in p['ru'] for h in SKIP_HOSTS): continue
             if n >= MAXPER: continue
             targets.append((p, p['ru'])); n += 1
             if len(targets) >= LIMIT: break
@@ -41,35 +45,31 @@ def fetch(u):
     except Exception:
         return None
 
-imgs = [None] * len(targets)
-ok = 0
-with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-    for i, im in enumerate(ex.map(fetch, [u for _, u in targets])):
-        imgs[i] = im
-        if im is not None: ok += 1
-        if (i + 1) % 500 == 0: print(f"  fetched {i+1}/{len(targets)} (ok={ok})")
-print(f"downloaded ok={ok} failed={len(targets)-ok}")
-
-# assign t to successes, pack sheets starting at next_sheet
-assigned = 0
+# STREAMING: download in batches, pack each batch into sheets immediately, free memory (RSS stays flat).
+BATCH = int(os.environ.get('CQ_BATCH', '400'))
+assigned = 0; ok = 0
 sheet = None; sheet_idx = next_sheet; placed = 0
-def flush():
-    global sheet, placed
-    if sheet is not None and placed:
-        sheet.save(os.path.join(SPDIR, f"{sheet_idx}.jpg"), quality=72)
-for (p, u), im in zip(targets, imgs):
-    if im is None:
-        continue                               # leave ru intact as fallback
-    if sheet is None or placed == PER:
-        if sheet is not None:
-            sheet.save(os.path.join(SPDIR, f"{sheet_idx}.jpg"), quality=72); sheet_idx += 1
-        sheet = Image.new('RGB', (CW * 10, CH * 10), (40, 40, 40)); placed = 0
-    t = base_t + assigned
-    sheet.paste(im, ((placed % 10) * CW, (placed // 10) * CH))
-    p['t'] = t; p.pop('ru', None)              # now served from the local sprite; drop the expiring URL
-    assigned += 1; placed += 1
+for start in range(0, len(targets), BATCH):
+    batch = targets[start:start + BATCH]
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        imgs = list(ex.map(fetch, [u for _, u in batch]))
+    for (p, u), im in zip(batch, imgs):
+        if im is None:
+            continue                               # dead link / fetch fail -> leave ru intact as fallback
+        ok += 1
+        if sheet is None or placed == PER:
+            if sheet is not None:
+                sheet.save(os.path.join(SPDIR, f"{sheet_idx}.jpg"), quality=72); sheet_idx += 1
+            sheet = Image.new('RGB', (CW * 10, CH * 10), (40, 40, 40)); placed = 0
+        t = base_t + assigned
+        sheet.paste(im, ((placed % 10) * CW, (placed // 10) * CH))
+        p['t'] = t; p.pop('ru', None)              # now served from the local sprite; drop the (expiring) URL
+        assigned += 1; placed += 1
+    del imgs
+    print(f"  {min(start+BATCH,len(targets))}/{len(targets)} processed  ok={ok} assigned={assigned} sheets->{sheet_idx}", flush=True)
 if sheet is not None and placed:
     sheet.save(os.path.join(SPDIR, f"{sheet_idx}.jpg"), quality=72)
+print(f"downloaded ok={ok} failed={len(targets)-ok}", flush=True)
 new_nthumb = max(nthumb, base_t + assigned)
 d['nthumb'] = new_nthumb
 json.dump(d, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
