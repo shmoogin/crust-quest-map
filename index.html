@@ -545,8 +545,8 @@ fetch('west_counties.json').then(r=>r.ok?r.json():null).then(t=>{if(!t||!t.objec
 function townsNeeded(){if(!TIDX)return;const z=map.getZoom(),v=map.getBounds(),near=v.pad(.6);
   for(const st in TIDX.s){const b=TIDX.s[st].b,bb=L.latLngBounds([b[1],b[0]],[b[3],b[2]]),T=TST[st];
     if(z>=TOWNZ&&v.intersects(bb)){
-      if(!T){TST[st]={};fetch('towns/'+st+'.json').then(r=>r.json()).then(t=>{   // built in ~30 ms slices so a 2,500-town state never freezes the map
-        const F=topojson.feature(t,t.objects.t).features,G=TST[st];G.all=[];G.sty=townStyle;
+      if(!T){TST[st]={};fetch(AS('towns/'+st+'.json')).then(r=>r.json()).then(t=>{   // built in ~30 ms slices so a 2,500-town state never freezes the map
+        const F=(t.objects?topojson.feature(t,t.objects.t).features:t.features),G=TST[st];G.all=[];G.sty=townStyle;
         const mk=L.geoJSON(null,{style:townStyle,interactive:false,renderer:townRend,pane:'ptowns',onEachFeature:(f,l)=>G.all.push({l,b:l.getBounds()})});
         G.vis=G.layer=L.geoJSON(null,{style:townStyle,interactive:false,renderer:townRend,pane:'ptowns'});let i=0;
         (function step(){const t0=performance.now();while(i<F.length&&performance.now()-t0<30)mk.addData(F[i++]);cullG(G);if(i<F.length)setTimeout(step,0)})();townsNeeded()})}
