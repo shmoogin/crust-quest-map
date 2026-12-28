@@ -325,15 +325,18 @@ const PAL={day:['#cfe8d8','#d9d3f2','#f6dfb0','#cde3f2','#f2d0d0','#e2ecc4','#ef
 let theme=(()=>{try{return localStorage.getItem('cqTheme')||'day'}catch(e){return 'day'}})();
 document.documentElement.dataset.theme=theme;
 pins.addTo(map);
-let stateLayer=null,worldLandLayer=null,lakeLayer=null;
+let stateLayer=null,worldLandLayer=null,lakeLayer=null,provLayer=null;
 function stateStyle(f){if(theme==='night')return{color:css('--line'),weight:1,fillColor:css('--land'),fillOpacity:1};const p=PAL[theme];const id=+f.id||0;return{color:theme==='day'?'#ffffff':'#6e6558',weight:theme==='day'?1.5:.8,fillColor:p[id%p.length],fillOpacity:1}}
 fetch('states_hd.json').then(r=>r.json()).then(g=>{stateLayer=L.geoJSON(g,{style:stateStyle,interactive:false,pane:'pstates'}).addTo(map)});
 function worldStyle(f){if(theme==='night')return{fillColor:css('--land'),fillOpacity:1,color:css('--line'),weight:.3,interactive:false};return{fillColor:(theme==='zine'?CPAL.zine:CPAL.day)[(f.properties.c||0)%6],fillOpacity:1,color:theme==='day'?'#fff':'#6e6558',weight:.3,interactive:false}}
 fetch('world_countries.json').then(r=>r.json()).then(g=>{worldLandLayer=L.geoJSON(g,{style:worldStyle,pane:'pland'}).addTo(map)});
+const provRend=L.canvas({pane:'pprov',padding:.2});
+function provStyle(f){if(theme==='night')return{fillColor:css('--land'),fillOpacity:1,color:css('--line'),weight:.3,interactive:false};return{fillColor:(theme==='zine'?CPAL.zine:CPAL.day)[(f.properties.c||0)%6],fillOpacity:1,color:theme==='day'?'#fff':'#6e6558',weight:.4,interactive:false}}
+fetch('provinces.json').then(r=>r.json()).then(g=>{provLayer=L.geoJSON(g,{style:provStyle,pane:'pprov',renderer:provRend}).addTo(map)});
 fetch('world_cities.json').then(r=>r.json()).then(pts=>{pts.forEach(c=>L.circleMarker([c[1],c[0]],{radius:2,color:'#9a7b00',weight:.4,fillColor:'#f4cf4a',fillOpacity:1,pane:'pcity',interactive:false}).addTo(map))});
 fetch('lakes.json').then(r=>r.json()).then(g=>{lakeLayer=L.geoJSON(g,{style:{fillColor:css('--water'),fillOpacity:1,stroke:false,interactive:false},pane:'plakes'}).addTo(map)});
 function setTheme(t){theme=t;try{localStorage.setItem('cqTheme',t)}catch(e){}document.documentElement.dataset.theme=t;
-  if(stateLayer)stateLayer.setStyle(stateStyle);if(worldLandLayer)worldLandLayer.setStyle(worldStyle);if(lakeLayer)lakeLayer.setStyle({fillColor:css('--water')});townsRestyle();
+  if(stateLayer)stateLayer.setStyle(stateStyle);if(worldLandLayer)worldLandLayer.setStyle(worldStyle);if(provLayer)provLayer.setStyle(provStyle);if(lakeLayer)lakeLayer.setStyle({fillColor:css('--water')});townsRestyle();
   Object.keys(SRC).forEach(k=>{if(CSSV[k])SRC[k].c=css('--'+CSSV[k]);else if(SRC[k].c0)SRC[k].c=SRC[k].c0});ICON.m=pinIco(SRC.m.c);
   pins.redraw();
   document.querySelectorAll('#theme .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t));controls();}
@@ -509,7 +512,7 @@ let TOWNDISP={},TIDX=null,GBB={},GORDER=[];window.TOWNGRP={};
 // County coloring: each county a neighbor-distinct color (cci, across state/province lines), real cities in yellow
 const CPAL={day:['#cfe0b0','#bcd6ea','#eccfe0','#f1dca6','#c9e2d6','#e3d4b0'],zine:['#cdd9b0','#c3cdbd','#ddccc0','#ddd0ac','#c8d3c2','#d9cdb2']};
 const CITYCOL={day:'#f4cf4a',zine:'#e6c24a'},TOWNZ=8;
-map.createPane('pcounty').style.zIndex=215;map.createPane('plabels').style.zIndex=440;
+map.createPane('pprov').style.zIndex=206;map.createPane('pcounty').style.zIndex=215;map.createPane('plabels').style.zIndex=440;
 const townRend=L.canvas({pane:'ptowns',padding:.2}),ctyRend=L.canvas({pane:'pcounty',padding:.2});
 const townFill=p=>p.y?(theme==='zine'?CITYCOL.zine:CITYCOL.day):(theme==='zine'?CPAL.zine:CPAL.day)[(p.c||0)%6];
 function townStyle(f){const p=f.properties;   // k key, c county color, y city, b NYC borough
