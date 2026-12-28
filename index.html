@@ -548,7 +548,7 @@ function townsNeeded(){if(!TIDX)return;const z=map.getZoom(),v=map.getBounds(),n
         const F=(t.objects?topojson.feature(t,t.objects.t).features:t.features),G=TST[st];G.all=[];G.sty=townStyle;
         const mk=L.geoJSON(null,{style:townStyle,interactive:false,renderer:townRend,pane:'ptowns',onEachFeature:(f,l)=>G.all.push({l,b:l.getBounds()})});
         G.vis=G.layer=L.geoJSON(null,{style:townStyle,interactive:false,renderer:townRend,pane:'ptowns'});let i=0;
-        (function step(){const t0=performance.now();while(i<F.length&&performance.now()-t0<30)mk.addData(F[i++]);cullG(G);if(i<F.length)setTimeout(step,0)})();townsNeeded()})}
+        (function step(){const t0=performance.now();while(i<F.length&&performance.now()-t0<30)mk.addData(F[i++]);cullG(G);if(i<F.length)setTimeout(step,0);else townLabels()})();townsNeeded()})}
       else if(T.layer&&!map.hasLayer(T.layer))T.layer.addTo(map)}
     else if(T&&T.layer&&map.hasLayer(T.layer)&&(z<TOWNZ-.5||!near.intersects(bb)))map.removeLayer(T.layer)}}
 // labels: towns in view only, biggest/cities first, skipped where the name would not fit inside the town or would collide
