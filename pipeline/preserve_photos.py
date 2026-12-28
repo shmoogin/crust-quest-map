@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # Preserve new-source remote photos as LOCAL sprite sheets (durable), replacing expiring ru URLs with t indices.
 # Usage: preserve_photos.py <in_data.json> <out_data.json> <sprite_dir> <comma,labels> [max_per_spot] [limit]
-import json, os, sys, io, math, collections
+import json, os, sys, io, math, collections, time, random
 from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 from PIL import Image, ImageOps
+WORKERS = int(os.environ.get('CQ_WORKERS', '20'))
 
 IN, OUT, SPDIR, LABELS = sys.argv[1], sys.argv[2], sys.argv[3], set(sys.argv[4].split(','))
 MAXPER = int(sys.argv[5]) if len(sys.argv) > 5 else 99
@@ -31,6 +32,8 @@ for s in spots:
 print(f"nthumb={nthumb} base_t={base_t} first_sheet={next_sheet} targets={len(targets)} labels={LABELS}")
 
 def fetch(u):
+    # smap's signed URLs are ~45% permanently dead (403/404) in the export, so retrying is wasted time;
+    # a single attempt keeps throughput high and failures simply keep their ru fallback.
     try:
         raw = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30).read()
         if len(raw) < 500: return None
@@ -40,7 +43,7 @@ def fetch(u):
 
 imgs = [None] * len(targets)
 ok = 0
-with ThreadPoolExecutor(max_workers=24) as ex:
+with ThreadPoolExecutor(max_workers=WORKERS) as ex:
     for i, im in enumerate(ex.map(fetch, [u for _, u in targets])):
         imgs[i] = im
         if im is not None: ok += 1
