@@ -13,7 +13,7 @@
 /* Night-session map: asphalt base, three pin colors by source (yours rust, Joe steel, Loke amber); controls float top-left, detail panel slides in right. */
 :root{
   --bg:#191917; --panel:#23221f; --ink:#ece9e3; --muted:#a29d93; --line:#3a3833; --land:#2a2926; --water:#2a4a66;
-  --ig:#c13584; --mine:#e0704a; --joe:#79a7cc; --loke:#e2b14a; --ss:#b48ad6; --sesh:#8fbf6a;--njg:#4fc1c9;--fss:#e0893a; --found:#6cc27c; --sk8:#d272ab; --fwr:#b5825a; --qs:#e05a5a; --shred:#cfd65a;
+  --ig:#c13584; --smap:#a05ad6; --skateapp:#2bb3b8; --shinner:#e24d5c; --laskate:#6c7ae0; --mine:#e0704a; --joe:#79a7cc; --loke:#e2b14a; --ss:#b48ad6; --sesh:#8fbf6a;--njg:#4fc1c9;--fss:#e0893a; --found:#6cc27c; --sk8:#d272ab; --fwr:#b5825a; --qs:#e05a5a; --shred:#cfd65a;
   --display:"Archivo Narrow","Arial Narrow",Arial,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
   color-scheme:dark;
 }
@@ -319,7 +319,7 @@ let VAULT=null;fetch('vault.json').then(r=>r.ok?r.json():null).then(j=>{const L=
 function sprite(t){const sh=Math.floor(t/100),c=t%100;return `background-image:url(${AS('sp/'+sh+'.jpg')});background-position:${(c%10)*100/9}% ${Math.floor(c/10)*100/9}%`}
 // Option A: when a photo has a source, the thumbnail is a real link that opens the full-res original at
 // its source (post/page) in a new tab; photos with no source fall back to the in-page zoom on click.
-function thumb(t,cap,url,full){const d=`<div class="th" role="img" aria-label="${esc(cap||'Photo')}" style="${sprite(t)}" data-t="${t}" data-full="${esc(full||cap)}"></div>`;const media=url?`<a href="${esc(url)}" target="_blank" rel="noopener" title="Open full-res at source">${d}</a>`:d;return `<figure style="margin:0;flex:none">${media}<div class="cap">${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(cap)}</a>`:esc(cap)}</div></figure>`}
+function thumb(t,cap,url,full,ru){const d=`<div class="th" role="img" aria-label="${esc(cap||'Photo')}" style="${ru?`background-image:url(${esc(ru)});background-size:cover;background-position:center`:sprite(t)}" ${ru?'':`data-t="${t}"`} data-full="${esc(full||ru||cap)}"></div>`;const media=url?`<a href="${esc(url)}" target="_blank" rel="noopener" title="Open full-res at source">${d}</a>`:d;return `<figure style="margin:0;flex:none">${media}<div class="cap">${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(cap)}</a>`:esc(cap)}</div></figure>`}
 let ALL=[],marks=[];
 const PAL={day:['#cfe8d8','#d9d3f2','#f6dfb0','#cde3f2','#f2d0d0','#e2ecc4','#efd6ea'],zine:['#e6c9a0','#c9d3c0','#d9c2a6','#c8cfd6','#e0cfa8','#d4bfae'],night:null};
 let theme=(()=>{try{return localStorage.getItem('cqTheme')||'day'}catch(e){return 'day'}})();
@@ -466,7 +466,7 @@ function open(s){
   const side=document.getElementById('side');
   const linkify=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.length>44?u.slice(0,44)+'…':u}</a>`);
   const ph=[];
-  (s.ph||[]).forEach(p=>ph.push(thumb(p.t,p.s,p.u)));
+  (s.ph||[]).forEach(p=>ph.push(thumb(p.t,p.s,p.u,null,p.ru)));
   if(s.t!=null)ph.push(thumb(s.t,SRC[s.k].label,s.ig||s.u));
   (s.ex||[]).forEach(t=>ph.push(thumb(t,SRC[s.k].label,s.u)));
   (s.dups||[]).forEach(a=>{if(a.t!=null)ph.push(thumb(a.t,((SRC[a.k||s.k]||{}).label||'')+': '+a.n,a.u))});
