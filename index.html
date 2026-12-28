@@ -334,7 +334,7 @@ const provRend=L.canvas({pane:'pprov',padding:.2});
 function provStyle(f){if(theme==='night')return{fillColor:css('--land'),fillOpacity:1,color:css('--line'),weight:.3,interactive:false};return{fillColor:(theme==='zine'?CPAL.zine:CPAL.day)[(f.properties.c||0)%6],fillOpacity:1,color:theme==='day'?'#fff':'#6e6558',weight:.4,interactive:false}}
 fetch('provinces.json').then(r=>r.json()).then(g=>{provLayer=L.geoJSON(g,{style:provStyle,pane:'pprov',renderer:provRend}).addTo(map)});
 const urbanRend=L.canvas({pane:'purban',padding:.2});
-function urbanStyle(f){if(theme==='night')return{stroke:false,fill:false};return{fillColor:(theme==='zine'?CITYCOL.zine:CITYCOL.day),fillOpacity:1,color:theme==='day'?'#caa83a':'#b89a2e',weight:.3,interactive:false}}
+function urbanStyle(f){const z=map.getZoom();if(theme==='night'||z>=TOWNZ||(f.properties.z||0)>=z)return{stroke:false,fill:false};return{fillColor:(theme==='zine'?CITYCOL.zine:CITYCOL.day),fillOpacity:1,color:theme==='day'?'#caa83a':'#b89a2e',weight:.3,interactive:false}}
 fetch('urban_areas.json').then(r=>r.json()).then(g=>{urbanLayer=L.geoJSON(g,{style:urbanStyle,pane:'purban',renderer:urbanRend}).addTo(map)});
 fetch('world_cities.json').then(r=>r.json()).then(pts=>{pts.forEach(c=>L.circleMarker([c[1],c[0]],{radius:2,color:'#9a7b00',weight:.4,fillColor:'#f4cf4a',fillOpacity:1,pane:'pcity',interactive:false}).addTo(map))});
 fetch('lakes.json').then(r=>r.json()).then(g=>{lakeLayer=L.geoJSON(g,{style:{fillColor:css('--water'),fillOpacity:1,stroke:false,interactive:false},pane:'plakes'}).addTo(map)});
@@ -566,6 +566,7 @@ function townLabels(){labG.clearLayers();if(!TIDX||map.getZoom()<9)return;
     L.marker([r[8],r[7]],{pane:'plabels',interactive:false,keyboard:false,icon:L.divIcon({className:'twl'+(r[9]&2?' b':r[9]&1?' c':''),html:esc(nm),iconSize:null})}).addTo(labG)}}
 function townsRestyle(){ctyLayers.forEach(l=>l.setStyle(ctyStyle));for(const st in TST)if(TST[st].layer)TST[st].layer.setStyle(townStyle);townLabels()}
 map.on('moveend',()=>{townsNeeded();for(const st in TST)if(TST[st].layer&&map.hasLayer(TST[st].layer))cullG(TST[st]);CTYG.forEach(cullG);townLabels()});
+map.on('zoomend',()=>{if(urbanLayer)urbanLayer.setStyle(urbanStyle)});
 // town search (type-ahead, grouped State -> County -> Town); sets state.town to a key or '#g:<group>'
 const tq=document.getElementById('townq'),tl=document.getElementById('townl'),tx=document.getElementById('townx');
 const fold=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
