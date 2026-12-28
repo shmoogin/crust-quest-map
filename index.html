@@ -277,7 +277,7 @@ function cqPosts(s){const ps=s.ps||[];if(!ps.length)return '';
   return `<div class="sec cqsec"><div class="cqh"><img src="${ICON.c}" alt="" width="34" height="34"><div><b>Crust Quest</b><a href="${CQIG}" target="_blank" rel="noopener">@crust.quest</a></div><span class="m">${ps.length} post${ps.length===1?'':'s'}</span></div>
   ${ps.map(p=>`<div class="cqp"><div class="cqd">${esc(day(p.pd||p.d))}</div><div class="cqc">${at(p.c||'')}</div>${p.u?`<a class="btn srcbtn" href="${esc(p.u)}" target="_blank" rel="noopener" style="border-color:${SRC.c.c}">${srcIcon('c')}Open the post on Instagram</a>${p.ar?'<div class="m" style="margin-top:4px">Archived on Instagram, so this link opens only for you, in the Instagram app</div>':''}`:(p.ar?'<div class="m" style="margin-top:4px">Archived on Instagram, so only you can open it, in the app</div>':'')}</div>`).join('')}
   ${ps.some(p=>!p.u&&!p.ar)?`<a class="btn srcbtn" href="${CQIG}" target="_blank" rel="noopener" style="border-color:${SRC.c.c}">${srcIcon('c')}See @crust.quest on Instagram</a>`:''}</div>`}
-const state={src:new Set(['m','c','j','s','i']),tags:new Set(),flags:new Set(),q:''};
+const state={src:new Set(['m','c','j','s','i','l','x','g','f','k','w','q','r','b','cc','h','p','a','bc']),tags:new Set(),flags:new Set(),q:''};
 const map=L.map('map',{preferCanvas:true,zoomSnap:.25,minZoom:4,zoomControl:false}).setView([41.2,-73.6],7);
 L.control.zoom({position:'bottomright'}).addTo(map);
 // Fixed stacking so pins can never be hidden under the state/town fills (canvas order used to depend on fetch timing).
