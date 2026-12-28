@@ -1,0 +1,23 @@
+{
+"profile": "global",
+"label": "the whole world",
+"world": true,
+"boxes": [],
+"states": [],
+"provinces": [],
+"ontario": false,
+"ontario_box": [
+41.6,
+48.6,
+-84.0,
+-81.0
+],
+"search_boxes": [
+[
+-90.0,
+90.0,
+-180.0,
+180.0
+]
+]
+}

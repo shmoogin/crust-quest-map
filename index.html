@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crust Quest Mega Map</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+.brand{display:flex;align-items:center;gap:10px}.brand .brandlogo{height:60px;width:auto;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+/* Night-session map: asphalt base, three pin colors by source (yours rust, Joe steel, Loke amber); controls float top-left, detail panel slides in right. */
+:root{
+  --bg:#191917; --panel:#23221f; --ink:#ece9e3; --muted:#a29d93; --line:#3a3833; --land:#2a2926; --water:#2a4a66;
+  --ig:#c13584; --mine:#e0704a; --joe:#79a7cc; --loke:#e2b14a; --ss:#b48ad6; --sesh:#8fbf6a;--njg:#4fc1c9;--fss:#e0893a; --found:#6cc27c; --sk8:#d272ab; --fwr:#b5825a; --qs:#e05a5a; --shred:#cfd65a;
+  --display:"Archivo Narrow","Arial Narrow",Arial,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
+  color-scheme:dark;
+}
+:root[data-theme="day"]{--sesh:#5f9a3a;--njg:#13858e;--fss:#c96a12;--sk8:#b84f8c;--fwr:#9c6b3f;--qs:#c23b3b;--shred:#7f8a12;--bg:#ffffff;--panel:#ffffff;--ink:#1a1a1a;--muted:#666;--line:#dcdcdc;--land:#eee;--water:#bfe0f5;--mine:#e0563a;--joe:#2f78b7;--loke:#c98a12;--ss:#8a5cc2;--found:#2e9b55;--display:Inter,"IBM Plex Sans",system-ui,sans-serif;--body:Inter,"IBM Plex Sans",system-ui,sans-serif;color-scheme:light}
+:root[data-theme="zine"]{--sesh:#5c7d33;--njg:#1d6f75;--fss:#b35f14;--sk8:#a84d82;--fwr:#96663d;--qs:#bb3a3a;--shred:#6f7a10;--bg:#f3ecdc;--panel:#fbf6ea;--ink:#1d1a16;--muted:#6e6558;--line:#cdbfa5;--land:#e6dcc4;--water:#b9d4dc;--mine:#d2491f;--joe:#2b5f8a;--loke:#b07a09;--ss:#7a4f9e;--found:#4d7a2a;color-scheme:light}
+:root[data-theme="day"] #ctl,:root[data-theme="zine"] #ctl{box-shadow:0 4px 18px rgba(0,0,0,.14)}
+:root[data-theme="day"] .townc{background:#1a1a1a;color:#fff}
+:root[data-theme="day"] .btn.primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+:root[data-theme="day"] .tlab,:root[data-theme="zine"] .blab{font-size:14px!important;font-weight:900!important;letter-spacing:.3px}
+.nlab{font-size:10px!important;font-weight:700!important;opacity:.75!important}
+.tlab{color:#1a1a1a;opacity:.85;font-weight:800}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--body)}
+#map{position:absolute;inset:0;background:var(--water)}
+#ctl{position:absolute;left:10px;top:10px;z-index:1000;box-sizing:border-box;width:min(356px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.4);max-height:calc(100% - 20px);overflow-y:auto}
+#ctl h1{font:700 21px/1.05 var(--display);text-transform:uppercase;margin:0 0 2px;letter-spacing:.3px}
+#ctl .sub{color:var(--muted);font-size:12.5px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.chip{font:600 12px var(--body);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--mine);outline-offset:2px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1.5px solid #000}
+.sico{width:16px;height:16px;object-fit:cover;flex:none;margin:0 1px}
+#q{width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:14px var(--body);margin:0 0 8px}
+.lab{font:700 11px var(--body);text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:6px 0 4px}
+#tog{display:none}
+#res{margin-top:6px;font-size:13px}#plan{font-size:13px}#plan ol{margin:6px 0;padding-left:20px}#plan li{margin:5px 0;cursor:pointer}#plan .tm{color:var(--loke);font-size:11.5px}#plan .sum{color:var(--muted);font-size:12px;margin:4px 0}
+#res div{padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+#res span{color:var(--muted);font-size:12px}
+#side{position:absolute;right:10px;top:10px;bottom:10px;width:min(380px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:1100;overflow-y:auto;padding:14px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#side.open{display:block}
+#side{overflow-x:hidden}#side *{max-width:100%}#side .strip{max-width:none}.ytg>a{min-width:0}
+#side h2{font:700 19px/1.2 var(--display);margin:0 32px 4px 0;text-wrap:balance}
+.m{color:var(--muted);font-size:12.5px}
+.src{display:inline-block;font:700 11px var(--body);text-transform:uppercase;letter-spacing:.4px;padding:2px 7px;border-radius:4px;color:#111;margin:6px 6px 0 0}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11.5px;margin:6px 4px 0 0}
+.strip{display:flex;gap:6px;overflow-x:auto;margin:10px -14px 0;padding:0 14px 4px}
+.th{flex:none;width:200px;height:150px;border-radius:6px;background-size:1000% 1000%;background-color:#111;cursor:zoom-in}
+.cap{font-size:11.5px;color:var(--muted);margin-top:2px;width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap a{color:var(--muted)}
+.post{margin-top:10px;border-left:3px solid var(--mine);padding:2px 0 2px 9px;font-size:12.5px;white-space:pre-wrap;max-height:160px;overflow:auto}
+.post b{display:block;color:var(--mine);font-size:11px}
+.townc{display:inline-block;background:var(--ink);color:var(--bg);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin:6px 4px 0 0}
+.lst::before{content:"📁 "}
+.sec{margin-top:14px}.sec>h3{font:800 12.5px var(--body);text-transform:uppercase;letter-spacing:.6px;color:var(--ink);margin:0 0 8px}
+.ytg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ytg a{display:block;position:relative;border-radius:8px;overflow:hidden;aspect-ratio:16/9;background:#000}.ytg img{width:100%;height:100%;object-fit:cover;display:block}.ytg .yth{width:100%;height:100%;background-size:1000% 1000%;background-repeat:no-repeat}
+.ytg a::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;text-shadow:0 1px 6px #000}
+.ytl a{display:block;font-size:13.5px;margin:6px 0;color:var(--joe)}
+.notebox{background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:8px;padding:9px 11px;font-size:13.5px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cliph figure{margin:0 0 12px}.cliph video{width:100%;border-radius:10px;background:#000;display:block}.cliph figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
+.tlab{font:700 11px var(--body);color:var(--mine);opacity:.8;white-space:nowrap;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg);transform:translate(-50%,-50%)}
+.twl{font:700 11px var(--body);color:#1a1a1a;opacity:.8;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg);transform:translate(-50%,-50%)}
+.twl.c{font-weight:800;font-size:12px;opacity:.9}.twl.b{font-weight:900;font-size:13px;letter-spacing:.3px}
+:root[data-theme="night"] .twl{color:var(--mine)}:root[data-theme="zine"] .twl{color:var(--ink)}
+#townq{flex:1;min-width:0;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:13.5px var(--body)}
+#townq.set{border-color:var(--ink);font-weight:600}#townx[hidden]{display:none}#townq::-webkit-search-cancel-button{display:none}
+#townl{width:100%;max-height:min(320px,42vh);overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:13px;margin-top:2px}
+#townl .gh{position:sticky;top:0;background:var(--panel);padding:6px 10px 3px;font:800 11px var(--body);text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+#townl .ch{padding:5px 10px 1px;font:700 11.5px var(--body);color:var(--muted)}
+#townl .it{padding:5px 10px 5px 18px;cursor:pointer}#townl .it.all{padding-left:10px;font-weight:700}
+#townl .it:hover,#townl .it[aria-selected="true"]{background:color-mix(in srgb,var(--line) 65%,transparent)}
+@media (max-width:640px){#townq{font-size:16px}#townl{max-height:34vh}}
+.hcard{border-top:1px solid var(--line);padding:14px 0;max-width:720px}
+.also{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.also h3{font:700 12px var(--body);text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:0 0 6px}
+/* Instagram spot-account posts (k='i') */
+.igp{margin:12px 0 14px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.igh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.igac{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 2px}
+.igac img,#srcs .igc img{border-radius:50%;object-fit:cover}
+#srcs .igc img{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+.ign{font-weight:600;margin:6px 0 2px}
+.igs{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px 0}
+.igs .igsl{flex:0 0 82%;max-width:82%;border-radius:7px;scroll-snap-align:start;background-color:var(--line);background-repeat:no-repeat}
+.igs .igsl:only-child{flex-basis:100%;max-width:100%}
+.igv{display:block;width:100%;max-height:70vh;border-radius:7px;background:#000;margin:6px 0}
+.igd{white-space:pre-wrap;margin:6px 0;line-height:1.4}
+.igt{font-size:12px;margin:4px 0}.igt a,.igcm a{color:var(--ink);font-weight:600;text-decoration:none}
+.igcm{font-size:12px;max-height:220px;overflow-y:auto;border-left:3px solid var(--line);padding-left:8px;margin:6px 0}
+.igcm div{margin:3px 0}
+.links a,.btn{display:inline-block;font:600 12.5px var(--body);color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;background:var(--bg);margin:6px 6px 0 0}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.srcbtn{display:inline-flex;align-items:center;border-width:1.5px}
+.srcbtn:hover{filter:brightness(1.08)}
+.x{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font:700 15px var(--body);cursor:pointer}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:3000;display:none;align-items:center;justify-content:center;flex-direction:column}
+#lb.open{display:flex}
+#lb .big{width:min(94vw,720px);aspect-ratio:4/3;background-size:1000% 1000%;border-radius:6px}
+#lb .t{color:#ddd;font-size:12.5px;margin-top:8px;max-width:min(94vw,720px);white-space:pre-wrap}
+#lb .fv{margin-top:10px;padding:10px 16px;border-radius:10px;background:#e0704a;color:#fff;font-weight:600;font-size:14px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}#lb .fv[hidden]{display:none}
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0}
+.leaflet-container{overflow:hidden;-webkit-tap-highlight-color:transparent;font:12px/1.5 var(--body)}
+.leaflet-pane{z-index:400}.leaflet-overlay-pane{z-index:400}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}
+.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}
+.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:grab}.leaflet-dragging .leaflet-grab{cursor:grabbing}
+.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}.leaflet-pane>svg path.leaflet-interactive{pointer-events:auto}
+.leaflet-zoom-anim .leaflet-zoom-animated{transition:transform .25s cubic-bezier(0,0,.25,1)}.leaflet-zoom-animated{transform-origin:0 0}
+.leaflet-control{position:relative;z-index:800;pointer-events:auto;float:left;clear:both}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-left{left:0}.leaflet-bottom{bottom:0}.leaflet-right{right:0}
+.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-right .leaflet-control{margin-right:10px}
+.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.5);border-radius:4px}
+.leaflet-bar a{background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line);width:30px;height:30px;line-height:30px;display:block;text-align:center;text-decoration:none;font:700 18px var(--body)}
+.leaflet-control-attribution{background:var(--panel);color:var(--muted);padding:0 5px;font-size:11px}
+.leaflet-tooltip{position:absolute;padding:4px 7px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;white-space:nowrap;pointer-events:none;font:600 12px var(--body)}
+.tabs{display:flex;gap:4px;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.tab{flex:1;font:700 13px var(--display);text-transform:uppercase;letter-spacing:.3px;background:none;border:0;color:var(--muted);padding:8px 4px;cursor:pointer;border-bottom:2px solid transparent}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--mine)}
+@media (max-width:640px){#ctl{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:12px 12px 0 0;max-height:55%;padding:10px 12px}#ctl h1{font-size:17px}#ctl .sub{display:none}#ctl.min .pane{display:none}#side{top:8px;bottom:auto;left:8px;right:8px;width:auto;height:62%;z-index:1300}.leaflet-control-zoom{display:none}}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Web of connections: relation colors (panel + map lines), Connected section, copy-link fallback */
+:root{--wv:#ff5fb0;--wp:#8aacff;--wn:#3fe0bd;--wu:#ffb547}
+:root[data-theme="day"]{--wv:#d81b72;--wp:#2458d6;--wn:#08917a;--wu:#d06a00}
+:root[data-theme="zine"]{--wv:#b3245e;--wp:#23529e;--wn:#22704f;--wu:#a35208}
+.webc h3 .m{font-weight:600;text-transform:none;letter-spacing:0}
+.wg{margin:10px 0 0;padding-left:10px;border-left:3px solid var(--wc)}
+.wg>.wh{font:700 11px var(--body);text-transform:uppercase;letter-spacing:.5px;color:var(--wc)}
+.wsub{font-size:12.5px;margin:8px 0 0;font-weight:600;overflow-wrap:anywhere}.wsub a{color:inherit}
+.wchip{display:inline-flex;align-items:baseline;gap:5px;font:600 12.5px/1.3 var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--wc);border-radius:7px;padding:4px 8px;margin:5px 5px 0 0;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.wchip:hover,.wchip:focus-visible{border-color:var(--wc);box-shadow:0 0 0 1px var(--wc);outline:none}
+.wchip small{color:var(--muted);font-weight:500;white-space:nowrap}.wchip.cur{opacity:.5;cursor:default}
+.webc details{margin-top:5px;font-size:12.5px}.webc summary{cursor:pointer;color:var(--muted)}
+.wlink input{width:100%;box-sizing:border-box;font:12.5px var(--body);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);margin-top:4px}
+</style>
+<style id="cq-brand">
+/* ===== Crust Quest brand (Dec 4). Spot colors read from the official PSD (Crust_Quest-Print.psd, one flat color per layer):
+   Green #009966 · Red #cc0000 · Mustard #f0db2a (+ #ffcc33) · Gray #999999 · Skin #ff9966 · Linework/Halftone #000 · White.
+   Chrome roles only: the per-source pin colors (--mine, --joe, --ss ...) are untouched. Text pairs are WCAG AA:
+   #000 on green 5.7 · #00704a on white 6.2 / on zine paper 5.7 · mustard on the night panel 11.3 · #2fbf8c on it 6.8 · white on red 5.9. */
+:root{--cq-green:#009966;--cq-red:#cc0000;--cq-mustard:#f0db2a;--cq-gold:#ffcc33;--cq-gray:#999999;--cq-skin:#ff9966;--cq-ink:#000;
+  --cq:#009966;                          /* the Crust Quest source (key c): chip ring, badge, outline on posted pins */
+  --acc:var(--cq-green);--on-acc:#000;   /* toggles that are on, primary buttons, the panel's top bar */
+  --acc-tx:#2fbf8c;                      /* green as text on the panel */
+  --tabline:var(--cq-mustard);--focus:var(--cq-mustard);--kicker:var(--cq-mustard);
+  --cityok:#7db7f0}                      /* the "City-approved" status tag (civic blue; AA: 7.5 night, 5.7 day, 6.3 zine) */
+:root[data-theme="day"],:root[data-theme="zine"]{--acc-tx:#00704a;--tabline:var(--cq-green);--focus:var(--cq-green);--kicker:#00704a}
+:root[data-theme="day"]{--cityok:#1b6aa8}:root[data-theme="zine"]{--cityok:#1d5f93}
+/* header lockup: the die-cut logo sticker + CRUST QUEST kicker over MEGA MAP */
+#ctl{border-top:4px solid var(--acc)}
+#ctl h1.brand{display:flex;align-items:center;gap:12px;margin:0 0 8px;letter-spacing:0}
+.brand .brandlogo{height:60px;width:auto;aspect-ratio:4/5;flex:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.28))}
+.brand .bt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.brand .bt small{font:800 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--kicker)}
+.brand .bt b{font:800 27px/.92 var(--display);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
+/* toggles, tabs, buttons, focus */
+.chip:hover{border-color:var(--acc)}
+.chip[aria-pressed="true"]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.chip[aria-pressed="true"] .sico{outline:1.5px solid var(--on-acc);outline-offset:2px}
+.chip:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tab:hover{color:var(--ink)}.tab[aria-selected="true"]{border-bottom-color:var(--tabline)}
+:root .btn.primary,:root[data-theme] .btn.primary{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.btn:hover,.links a:hover,#ctl .rf-btn:hover{border-color:var(--acc)}
+#pgo{background:var(--acc)!important;color:var(--on-acc)!important;border-color:var(--acc)!important}
+.x:hover{background:var(--cq-red);color:#fff}
+#townq.set{border-color:var(--acc)}
+/* Crust Quest source: the @crust.quest posts on your pins */
+.src.cqb{display:inline-flex;align-items:center;background:var(--cq)}
+.cqsec .cqh{display:flex;align-items:center;gap:10px}
+.cqsec .cqh img{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px var(--cq);object-fit:cover;flex:none}
+.cqsec .cqh b{display:block;font:800 12.5px/1.25 var(--body);text-transform:uppercase;letter-spacing:.6px}
+.cqsec .cqh a{font-size:12.5px;font-weight:600;color:var(--acc-tx);text-decoration:none}
+.cqsec .cqh .m{margin-left:auto;align-self:flex-start}
+.cqp{border-left:3px solid var(--cq);padding:2px 0 2px 10px;margin:10px 0 0;font-size:13px}
+.cqp .cqd{font:700 11.5px var(--body);color:var(--acc-tx);margin-bottom:2px}
+.cqp .cqc{white-space:pre-wrap;line-height:1.45;max-height:220px;overflow:auto;overflow-wrap:anywhere}
+.cqp .cqc a{color:var(--ink);font-weight:600;text-decoration:none}
+.cqsec .srcbtn{margin-top:10px}
+/* TriSkateArea (@triskatearea) artwork: binoculars (favourite) in its popups and its source chip; brick ledge as the second accent */
+#side>.x{z-index:3}
+#side .tsahero{position:relative;max-width:none;margin:-14px -14px 12px;height:170px;border-radius:9px 9px 0 0;background:#f4f1ea url(art/tsa_binoculars.webp) 50% 20%/cover no-repeat}
+.tsahero a,.tsaban a{position:absolute;left:10px;bottom:9px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);color:#1a1a1a;border-radius:999px;padding:3px 11px 3px 3px;font:700 12.5px var(--body);text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.tsahero a img,.tsaban a img{width:22px;height:22px;border-radius:50%}
+.tsaban{position:relative;height:92px;margin:0 0 8px;border-radius:8px;background:#f4f1ea url(art/tsa_binoculars.webp) 50% 41%/cover no-repeat}
+#srcs .igc.tsac{flex:1 1 100%;position:relative;isolation:isolate;overflow:hidden;justify-content:flex-start;min-height:58px;padding:6px 12px 6px 7px;border-radius:12px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+#srcs .igc.tsac::before{content:"";position:absolute;inset:0 0 0 52%;z-index:-1;background:url(art/tsa_binoculars.webp) 50% 40%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%);transition:filter .15s,opacity .15s}
+#srcs .igc.tsac[aria-pressed="false"]::before{filter:grayscale(1);opacity:.4}
+#srcs .igc.tsac[aria-pressed="true"]{background:var(--bg);color:var(--ink);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#srcs .igc.tsac img{width:32px;height:32px;margin-right:9px;vertical-align:middle}
+#srcs .igc.tsac .tl{text-align:left}#srcs .igc.tsac .tl b{display:block;font:700 13px/1.25 var(--body)}#srcs .igc.tsac .tl small{display:block;font:500 11.5px/1.25 var(--body);color:var(--muted)}
+.ignl .acct.tsa{max-width:820px;padding-top:124px;background:linear-gradient(0deg,var(--bg) 16%,transparent 48%),url(art/tsa_ledge.webp) 50% 38%/cover no-repeat;border-radius:8px 8px 0 0}
+@media (max-width:640px){.brand .brandlogo{height:46px}.brand .bt b{font-size:21px}.brand .bt small{font-size:10px}#ctl{border-top-width:3px}#side .tsahero{height:140px}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="ctl">
+  <h1 class="brand"><img src="logo.png" alt="" class="brandlogo" width="48" height="60"><span class="bt"><small>Crust Quest</small><b>Mega Map</b></span></h1>
+  <p class="sub" id="sub" data-loading>Loading spots…</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tf" aria-selected="true">Filters</button>
+    <button class="tab" role="tab" id="tp" aria-selected="false">Plan a day</button>
+    <button class="tab" role="tab" id="vbtn" aria-selected="false">Videos</button>
+    <button class="tab" role="tab" id="hbtn" aria-selected="false">Still hunting</button>
+  </div>
+  <div class="pane" id="pf">
+    <input id="q" type="search" placeholder="Search name, town, address, caption…" aria-label="Search spots">
+    <div id="res"></div>
+    <div class="lab rf-lab">Sources<button type="button" class="rf-btn" id="rfb" aria-haspopup="dialog" title="Add new spots from your exporters' files">↻ Refresh</button></div><div class="row" id="srcs"></div>
+    <div class="lab">Obstacles</div><div class="row" id="tags"></div>
+    <div class="lab">Show</div><div class="row" id="flags"></div>
+    <div class="lab">Map style</div><div class="row" id="theme"><button class="chip" data-th="day">Daylight</button><button class="chip" data-th="night">Night</button><button class="chip" data-th="zine">Zine</button></div>
+    <div class="lab">Towns & cities</div><div class="row" style="flex-wrap:nowrap"><input id="townq" type="search" autocomplete="off" spellcheck="false" placeholder="All of the map · type a town, county or state" aria-label="Filter by town, county or state" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="townl"><button class="chip" id="townx" hidden aria-label="Clear town filter">×</button></div><div id="townl" role="listbox" hidden></div>
+  </div>
+  <div class="pane" id="pp" hidden>
+    <div class="row"><select id="pa" aria-label="Area" style="flex:1;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px;font:14px var(--body)"></select></div>
+    <div class="row" style="align-items:center;font-size:12.5px;color:var(--muted)"><label for="pr">Within</label><input id="pr" type="range" min="3" max="40" value="12" style="flex:1"><span id="prv">12 mi</span></div>
+    <div class="row" style="align-items:center;font-size:12.5px;color:var(--muted)"><label for="pn">Stops</label><input id="pn" type="range" min="3" max="12" value="7" style="flex:1"><span id="pnv">7</span></div>
+    <div class="row"><button class="chip" id="pnp" aria-pressed="false">Ride-on terrain only</button><button class="chip" id="pph" aria-pressed="true">Prefer spots with photos</button></div>
+    <div class="row"><button class="chip" id="pgo" style="background:var(--mine);color:#111;border-color:var(--mine);padding:7px 14px">Plan route</button></div>
+    <div class="m" style="margin-bottom:6px">Uses the sources and filters set on the Filters tab.</div>
+    <div id="plan"></div>
+  </div>
+</div>
+<div id="side"></div>
+<div id="vids" style="position:absolute;inset:0;z-index:1200;background:var(--bg);overflow-y:auto;display:none;padding:16px"></div>
+<div id="lb"><div class="big"></div><div class="t"></div><a class="fv" target="_blank" rel="noopener" hidden>Full size in your photo vault ↗</a></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+try{document.documentElement.dataset.theme=localStorage.getItem('cqTheme')||'day'}catch(e){document.documentElement.dataset.theme='day'}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const SRC={m:{label:'Your pins',c:css('--mine')},c:{label:'Crust Quest',c:css('--cq')},j:{label:"Joe's Skate Spots",c:css('--joe')},s:{label:'Skate Seeker',c:css('--ss')},l:{label:'Loke',c:css('--loke')},x:{label:'Spotsesh',c:css('--sesh')},g:{label:'NJ Grind',c:css('--njg')},f:{label:'findskatespots',c:css('--fss')},k:{label:'Sk8spots',c:css('--sk8')},w:{label:'Four Wheels Rolling',c:css('--fwr')},q:{label:'Quartersnacks',c:css('--qs')},r:{label:'ShredSpots',c:css('--shred')},i:{label:'Instagram',c:css('--ig')}};
+// "Your pins" (m): a plain map-pin glyph in the --mine color (rebuilt in setTheme). The Crust Quest knight is the Crust Quest source's icon (c, from the official PSD).
+const pinIco=c=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 4.5a8 8 0 0 0-8 8c0 6 8 15 8 15s8-9 8-15a8 8 0 0 0-8-8z" fill="${c}"/><circle cx="16" cy="12.5" r="3.3" fill="#fff"/></svg>`);
+const ICON={m:pinIco(css('--mine')),c:'ic/c.png',i:'ic/i.png',b:'ic/b.png',j:'ic/j.png',s:'ic/s.png',l:'ic/l.png',x:'ic/x.png',g:'ic/g.png',f:'ic/f.png',w:'ic/w.png',q:'ic/q.png',r:'ic/r.png',k:'ic/k.png'};   // App Store icons (Spotsesh, Sk8Spots, ShredSpots, Skate Seeker, Loke, Instagram), site icons (FSS, QS, NJ Grind, FWR), Instagram avatar (Joe's @joesskatespots)
+const ROUND=new Set(['j','m','c']);
+function srcIcon(k){return ICON[k]?`<img src="${ICON[k]}" alt="" loading="lazy" width="16" height="16" style="width:16px;height:16px;border-radius:${ROUND.has(k)?'50%':'4px'};vertical-align:-3px;margin-right:5px;object-fit:cover;flex:none">`:''}
+// ---- Instagram spot accounts (k='i', one entry per post): account chip, slides (one strip image per post,
+// one slide shown per box via object-position), trick clip with its cover as poster, caption, tagged
+// skaters/filmers, comments. Media paths (ig/strips/<sc>.jpg, ig/clips/<sc>.mp4) go through AS().
+const IGN={tsa:'triskatearea',nse:'njspotenthusiasts',njf:'newjersey_folklore',njss:'new__jersey__skatespots',sec:'spotsearch_eastcoast',dmv:'spotcheck_dmv',shu:'spot_hunts',ris:'rhodeislandskatespots',elg:'elginskatespots',fla:'florida.skate.spots',tal:'tallyspotguru',pgh:'pittsburgh.skatespots',alb:'518spots',cts:'connecticutskatespots',mws:'midwestspots',spb:'spot.book'};
+const IGX=new Set();  // Instagram accounts switched off in the source chips
+function igChips(){if(!state.src.has('i'))return '';const c={};ALL.forEach(s=>{if(s.k==='i')c[s.ac]=(c[s.ac]||0)+1});
+  return Object.keys(c).sort((a,b)=>c[b]-c[a]).map(ac=>`<button class="chip igc" aria-pressed="${!IGX.has(ac)}" data-ac="${esc(ac)}"><img src="ic/${esc(ac)}.png" alt="">@${esc(IGN[ac]||ac)} ${c[ac].toLocaleString()}</button>`).join('')}
+function igBlock(a,own){
+  const acct=a.acct||IGN[a.ac]||a.ac||'',src=a.ss?esc(AS(a.ss)):'',[SW,SH]=a.sd||[1,1];
+  const sl=(a.sr||[]).map(([x,y,w,h],i)=>({x,y,w,h,v:(a.sk||'')[i]==='v'}));   // slide rects in the post's sheet
+  const pv=sl.find(x=>x.v),shown=sl.filter(x=>!(x.v&&a.cr)),ig=u=>`https://www.instagram.com/${encodeURIComponent(u)}/`;
+  const bg=x=>`background-image:url('${src}');background-size:${(SW/x.w*100).toFixed(4)}% auto;background-position:${SW>x.w?(x.x/(SW-x.w)*100).toFixed(4):0}% ${SH>x.h?(x.y/(SH-x.h)*100).toFixed(4):0}%`;
+  const cm=(a.cm||[]).map(c=>Array.isArray(c)?c:[c.user||'',c.text||'']).filter(c=>c[1]);
+  return `<div class="igp"><div class="igh"><a class="igac" href="${ig(acct)}" target="_blank" rel="noopener"><img src="ic/${esc(a.ac)}.png" alt="" width="22" height="22">@${esc(acct)}</a>${a.dt?`<span class="m">${esc(a.dt)}</span>`:''}${a.ap?`<span class="m" title="The caption names only the street, so this marker sits somewhere along it">somewhere on ${esc(a.sn||'the street in the caption')}</span>`:(a.snap?`<span class="m" title="${esc(a.snap)}">placed on the spot it shows</span>`:'')}</div>
+  ${own?'':`<div class="ign">${esc(a.n)}</div>`}${src&&shown.length?`<div class="igs">${shown.map(x=>`<div class="igsl" role="img" style="aspect-ratio:${x.w}/${x.h};${bg(x)}"></div>`).join('')}</div>`:''}
+  ${a.cr&&a.ct?`<video class="igv" src="${esc(AS(a.cr))}#t=${a.ct[0]},${a.ct[1]}" data-t0="${a.ct[0]}" data-t1="${a.ct[1]}" controls playsinline preload="none"${pv&&src?` data-sp="${src}" data-r="${[pv.x,pv.y,pv.w,pv.h].join(',')}"`:''}></video>`:''}${a.d?`<div class="igd">${esc(a.d)}</div>`:''}
+  ${(a.at||[]).length?`<div class="igt">${a.at.map(u=>`<a href="${ig(u)}" target="_blank" rel="noopener">@${esc(u)}</a>`).join(' ')}</div>`:''}${cm.length?`<div class="igcm">${cm.map(c=>`<div>${c[0]?`<a href="${ig(c[0])}" target="_blank" rel="noopener">${esc(c[0])}</a> `:''}${esc(c[1])}</div>`).join('')}</div>`:''}
+  <a class="btn srcbtn" href="${esc(a.u)}" target="_blank" rel="noopener" style="border-color:${SRC.i.c}"><img src="ic/${esc(a.ac)}.png" alt="" width="16" height="16" style="width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:5px">Open on Instagram</a></div>`}
+// clips live in shared reels: play only [t0, t1] (the #t fragment does it too) and use the cover slide as poster
+function igPosters(root){root.querySelectorAll('video.igv').forEach(v=>{const t0=+v.dataset.t0,t1=+v.dataset.t1;
+  const go=()=>{if(v.currentTime<t0-.2||v.currentTime>=t1-.05)v.currentTime=t0};
+  v.addEventListener('play',()=>{v.readyState>=1?go():v.addEventListener('loadedmetadata',go,{once:true})});
+  v.addEventListener('timeupdate',()=>{if(v.currentTime>=t1-.05&&!v.paused){v.pause();v.currentTime=t0}});
+  if(!v.dataset.sp)return;const im=new Image();im.onload=()=>{try{const[x,y,w,h]=v.dataset.r.split(',').map(Number),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);v.poster=c.toDataURL('image/jpeg',.82)}catch(e){}};im.src=v.dataset.sp})}
+function srcBtn(k,url){return url?`<a class="btn srcbtn" href="${esc(url)}" target="_blank" rel="noopener" style="border-color:${SRC[k]?SRC[k].c:'var(--line)'}">${srcIcon(k)}View on ${SRC[k]?SRC[k].label:k}</a>`:''}
+// ---- Crust Quest (source c): your own @crust.quest posts, carried on your pins (fl 'Posted'; ps [{d date, c caption, u post URL
+// once the build has one}]). A spot passes the source filter when its own source is on, or when it was posted and c is on.
+const CQIG='https://www.instagram.com/crust.quest/';
+function srcLab(s){return srcIcon(s.k)+esc(SRC[s.k]?SRC[s.k].label:s.k)+(s.posted?' · '+srcIcon('c')+'Crust Quest':'')}
+function cqPosts(s){const ps=s.ps||[];if(!ps.length)return '';
+  const at=t=>esc(t).replace(/(^|[^\w.@])@([A-Za-z0-9_.]{2,30})/g,(m,p,u)=>{const d=(u.match(/\.+$/)||[''])[0];u=u.slice(0,u.length-d.length);return `${p}<a href="https://www.instagram.com/${u}/" target="_blank" rel="noopener">@${u}</a>${d}`});
+  // Dec 10: the export's times are UTC-8 all year; show the day in Eastern time (and the day it went up, p.pd, when that differs)
+  const day=d=>{const m=String(d||'').match(/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4}) (\d{1,2}):(\d{2}) ?([ap]m)$/i);if(!m)return String(d||'').replace(/\s+\d{1,2}:\d{2}\s*[ap]m\s*$/i,'');const M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};const hr=(+m[4])%12+(m[6].toLowerCase()==='pm'?12:0);try{return new Date(Date.UTC(+m[3],M[m[1]],+m[2],hr+8,+m[5])).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'2-digit',year:'numeric'})}catch(e){return m[1]+' '+m[2]+', '+m[3]}};
+  return `<div class="sec cqsec"><div class="cqh"><img src="${ICON.c}" alt="" width="34" height="34"><div><b>Crust Quest</b><a href="${CQIG}" target="_blank" rel="noopener">@crust.quest</a></div><span class="m">${ps.length} post${ps.length===1?'':'s'}</span></div>
+  ${ps.map(p=>`<div class="cqp"><div class="cqd">${esc(day(p.pd||p.d))}</div><div class="cqc">${at(p.c||'')}</div>${p.u?`<a class="btn srcbtn" href="${esc(p.u)}" target="_blank" rel="noopener" style="border-color:${SRC.c.c}">${srcIcon('c')}Open the post on Instagram</a>${p.ar?'<div class="m" style="margin-top:4px">Archived on Instagram, so this link opens only for you, in the Instagram app</div>':''}`:(p.ar?'<div class="m" style="margin-top:4px">Archived on Instagram, so only you can open it, in the app</div>':'')}</div>`).join('')}
+  ${ps.some(p=>!p.u&&!p.ar)?`<a class="btn srcbtn" href="${CQIG}" target="_blank" rel="noopener" style="border-color:${SRC.c.c}">${srcIcon('c')}See @crust.quest on Instagram</a>`:''}</div>`}
+const state={src:new Set(['m','c','j','s','i']),tags:new Set(),flags:new Set(),q:''};
+const map=L.map('map',{preferCanvas:true,zoomSnap:.25,minZoom:4,zoomControl:false}).setView([41.2,-73.6],7);
+L.control.zoom({position:'bottomright'}).addTo(map);
+// Fixed stacking so pins can never be hidden under the state/town fills (canvas order used to depend on fetch timing).
+map.createPane('pland').style.zIndex=205;map.createPane('pcity').style.zIndex=207;map.createPane('pstates').style.zIndex=210;map.createPane('ptowns').style.zIndex=220;map.createPane('plakes').style.zIndex=235;map.createPane('pmarks').style.zIndex=450;
+// One batched canvas for all ~18k pins: only pins inside the padded viewport are projected and drawn (one path per source),
+// and hover/click use a nearest-point scan of the drawn pins. Replaces 18k L.circleMarker layers (about 5x faster redraw).
+const COARSE=matchMedia('(pointer:coarse)');   // touch screens: a fingertip needs more than the 7-8 px pin radius
+const Pins=L.Layer.extend({
+  initialize(){this.items=[];this._drawn=[]},
+  onAdd(m){this._c=L.DomUtil.create('canvas','leaflet-zoom-animated');this._c.style.pointerEvents='none';m.getPane('pmarks').appendChild(this._c);
+    m.on('moveend resize',this.redraw,this).on('zoomanim',this._anim,this).on('mousemove',this._mv,this).on('click',this._ck,this).on('mouseout',this._out,this);this.redraw()},
+  onRemove(m){L.DomUtil.remove(this._c);m.off('moveend resize',this.redraw,this).off('zoomanim',this._anim,this).off('mousemove',this._mv,this).off('click',this._ck,this).off('mouseout',this._out,this)},
+  set(items){this.items=items;if(this._map)this.redraw()},
+  redraw(){const m=this._map;if(!m)return;const P=.3,sz=m.getSize(),min=m.containerPointToLayerPoint(sz.multiplyBy(-P)).round(),w=Math.round(sz.x*(1+2*P)),h=Math.round(sz.y*(1+2*P)),dpr=window.devicePixelRatio||1,c=this._c;
+    this._zoom=m.getZoom();this._center=m.getCenter();this._min=min;
+    c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';L.DomUtil.setPosition(c,min);
+    const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    const sw=m.layerPointToLatLng(min),ne=m.layerPointToLatLng(min.add([w,h])),la0=Math.min(sw.lat,ne.lat),la1=Math.max(sw.lat,ne.lat),lo0=sw.lng,lo1=ne.lng;
+    const by={},drawn=[];
+    for(const s of this.items){if(s.la<la0||s.la>la1||s.lo<lo0||s.lo>lo1)continue;const p=m.latLngToLayerPoint([s.la,s.lo]);const x=p.x-min.x,y=p.y-min.y;(by[s.k]=by[s.k]||[]).push(x,y);drawn.push({s,x:p.x,y:p.y})}
+    const z=m.getZoom(),zs=z<7?.7:z<9?.85:1;ctx.lineWidth=z<9?.8:1.2;ctx.strokeStyle=theme==='night'?'#000':'#fff';ctx.globalAlpha=.95;
+    const order=Object.keys(by).sort((a,b)=>(a==='m')-(b==='m'));
+    for(const k of order){const a=by[k],r=(k==='m'?5.5:4.5)*zs;ctx.fillStyle=SRC[k].c;ctx.beginPath();for(let i=0;i<a.length;i+=2){ctx.moveTo(a[i]+r,a[i+1]);ctx.arc(a[i],a[i+1],r,0,6.2832)}ctx.fill();ctx.stroke()}
+    drawn.sort((a,b)=>(a.s.k==='m')-(b.s.k==='m'));this._drawn=drawn},
+  _anim(e){const m=this._map,sc=m.getZoomScale(e.zoom,this._zoom),half=m.getSize().multiplyBy(.5+.3),cur=m.project(this._center,e.zoom),dst=m.project(e.center,e.zoom);
+    L.DomUtil.setTransform(this._c,half.multiplyBy(-sc).add(cur).subtract(m._getNewPixelOrigin(e.center,e.zoom)).add(dst.subtract(cur)),sc)},
+  _hit(e){const p=this._map.mouseEventToLayerPoint(e.originalEvent),d=this._drawn,t=COARSE.matches?9:0;let b=null,bd=Infinity;
+    for(let i=d.length-1;i>=0;i--){const q=d[i],r=(q.s.k==='m'?8:7)+t;if(Math.abs(q.x-p.x)<r&&Math.abs(q.y-p.y)<r){const dd=(q.x-p.x)**2+(q.y-p.y)**2;if(dd<=r*r){if(!t)return q;if(dd<bd){bd=dd;b=q}}}}return b},
+  _mv(e){if(this._busy||COARSE.matches)return;this._busy=true;requestAnimationFrame(()=>{this._busy=false;if(!this._map||this._map.dragging.moving())return;const h=this._hit(e);this._map.getContainer().style.cursor=h?'pointer':'';
+      if(h){if(this._tip!==h.s){this._tip=h.s;if(!this._t)this._t=L.tooltip({direction:'top',offset:[0,-6]});this._t.setContent(esc(h.s.n)).setLatLng([h.s.la,h.s.lo]);this._map.openTooltip(this._t)}}else this._out()})},
+  _out(){if(this._tip){this._tip=null;if(this._t)this._map.closeTooltip(this._t)}},
+  _ck(e){const h=this._hit(e);if(h){this._out();open(h.s)}}
+});
+const pins=new Pins();
+let ATTR0="Pins: yours · Joe's Skate Spots (@joesskatespots) · Skate Seeker · Loke · Spotsesh · NJ Grind · findskatespots · Sk8spots · Four Wheels Rolling · Quartersnacks · ShredSpots · Instagram spot accounts · spot.book · credits in each spot";map.attributionControl.setPrefix('').addAttribution(ATTR0);
+const lb=document.getElementById('lb');lb.onclick=()=>lb.classList.remove('open');
+// Dec 8: the photo vault (a separate private artifact) keeps every photo on your pins at full size; vault.json lists which
+let VAULT=null;fetch('vault.json').then(r=>r.ok?r.json():null).then(j=>{const L=Array.isArray(j)?j:(j?[j]:[]),m=new Map();for(const v of L)if(v&&/^https:\/\//.test(v.url||'')&&Array.isArray(v.t))for(const t of v.t)if(!m.has(t))m.set(t,v.url);if(m.size)VAULT=m}).catch(()=>{});
+function sprite(t){const sh=Math.floor(t/100),c=t%100;return `background-image:url(${AS('sp/'+sh+'.jpg')});background-position:${(c%10)*100/9}% ${Math.floor(c/10)*100/9}%`}
+// Option A: when a photo has a source, the thumbnail is a real link that opens the full-res original at
+// its source (post/page) in a new tab; photos with no source fall back to the in-page zoom on click.
+function thumb(t,cap,url,full){const d=`<div class="th" role="img" aria-label="${esc(cap||'Photo')}" style="${sprite(t)}" data-t="${t}" data-full="${esc(full||cap)}"></div>`;const media=url?`<a href="${esc(url)}" target="_blank" rel="noopener" title="Open full-res at source">${d}</a>`:d;return `<figure style="margin:0;flex:none">${media}<div class="cap">${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(cap)}</a>`:esc(cap)}</div></figure>`}
+let ALL=[],marks=[];
+const PAL={day:['#cfe8d8','#d9d3f2','#f6dfb0','#cde3f2','#f2d0d0','#e2ecc4','#efd6ea'],zine:['#e6c9a0','#c9d3c0','#d9c2a6','#c8cfd6','#e0cfa8','#d4bfae'],night:null};
+let theme=(()=>{try{return localStorage.getItem('cqTheme')||'day'}catch(e){return 'day'}})();
+document.documentElement.dataset.theme=theme;
+pins.addTo(map);
+let stateLayer=null,worldLandLayer=null,lakeLayer=null;
+function stateStyle(f){if(theme==='night')return{color:css('--line'),weight:1,fillColor:css('--land'),fillOpacity:1};const p=PAL[theme];const id=+f.id||0;return{color:theme==='day'?'#ffffff':'#6e6558',weight:theme==='day'?1.5:.8,fillColor:p[id%p.length],fillOpacity:1}}
+fetch('states_hd.json').then(r=>r.json()).then(g=>{stateLayer=L.geoJSON(g,{style:stateStyle,interactive:false,pane:'pstates'}).addTo(map)});
+function worldStyle(f){if(theme==='night')return{fillColor:css('--land'),fillOpacity:1,color:css('--line'),weight:.3,interactive:false};return{fillColor:(theme==='zine'?CPAL.zine:CPAL.day)[(f.properties.c||0)%6],fillOpacity:1,color:theme==='day'?'#fff':'#6e6558',weight:.3,interactive:false}}
+fetch('world_countries.json').then(r=>r.json()).then(g=>{worldLandLayer=L.geoJSON(g,{style:worldStyle,pane:'pland'}).addTo(map)});
+fetch('world_cities.json').then(r=>r.json()).then(pts=>{pts.forEach(c=>L.circleMarker([c[1],c[0]],{radius:2,color:'#9a7b00',weight:.4,fillColor:'#f4cf4a',fillOpacity:1,pane:'pcity',interactive:false}).addTo(map))});
+fetch('lakes.json').then(r=>r.json()).then(g=>{lakeLayer=L.geoJSON(g,{style:{fillColor:css('--water'),fillOpacity:1,stroke:false,interactive:false},pane:'plakes'}).addTo(map)});
+function setTheme(t){theme=t;try{localStorage.setItem('cqTheme',t)}catch(e){}document.documentElement.dataset.theme=t;
+  if(stateLayer)stateLayer.setStyle(stateStyle);if(worldLandLayer)worldLandLayer.setStyle(worldStyle);if(lakeLayer)lakeLayer.setStyle({fillColor:css('--water')});townsRestyle();
+  Object.keys(SRC).forEach(k=>{if(CSSV[k])SRC[k].c=css('--'+CSSV[k]);else if(SRC[k].c0)SRC[k].c=SRC[k].c0});ICON.m=pinIco(SRC.m.c);
+  pins.redraw();
+  document.querySelectorAll('#theme .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t));controls();}
+// Media that lives in the artifact's asset store: assets.json maps a site path (cl/x.mp4,
+// h/x.jpg, ig/..., sat/..., and sprite sheets sp/N.jpg cut after the site hit its size cap) to its /_blob/ URL.
+// AS(path) returns that URL, or the path itself.
+let ASSETS={};const AS=p=>(p&&ASSETS[p])||p;
+const ASSETS_READY=fetch('assets.json').then(r=>r.ok?r.json():{}).then(j=>{ASSETS=j||{}}).catch(()=>{});
+// Dec 8: THE list of sources comes with the data (config/sources.json + generic/sources.json via the build): names, colours,
+// credits, search words and matching settings for every source, so a new one needs no change here.
+const CSSV={m:'mine',c:'cq',j:'joe',s:'ss',l:'loke',x:'sesh',g:'njg',f:'fss',k:'sk8',w:'fwr',q:'qs',r:'shred',i:'ig'};let SRCREG={};
+function applySrcReg(d){SRCREG=(d&&d.src)||{};const E=Object.entries(SRCREG);if(!E.length)return;
+  for(const [k,v] of E){if(v.css)CSSV[k]=v.css;const lab=v.full||v.label||k;
+    if(SRC[k]){SRC[k].label=lab;if(v.css)SRC[k].c=css('--'+v.css)}else if(typeof regSrc==='function')regSrc(k,lab,v.c);else{SRC[k]={label:lab,c:v.c||'#888'};SRC[k].c0=SRC[k].c}
+    if(v.icon&&!ICON[k])ICON[k]=v.icon}
+  try{const a='Pins: yours · '+E.map(([k,v])=>v.credit||v.full||v.label).join(' · ')+' · credits in each spot';if(a!==ATTR0){map.attributionControl.removeAttribution(ATTR0).addAttribution(a);ATTR0=a}}catch(e){}
+  try{for(const [k,v] of E){if(v.cite&&!CITERX[k])CITERX[k]=new RegExp(v.cite,'i');if(v.cite_r)CITE_R[k]=v.cite_r;if(v.page_mult)MULT[k]=v.page_mult;if(v.prio!=null)PRIO[k]=v.prio;if(v.alias)ALIAS[k]=v.alias}}catch(e){}
+  for(const s of d.others||[]){if(s.ac&&s.acct&&!IGN[s.ac])IGN[s.ac]=s.acct;for(const a of s.also||[])if(a.ac&&a.acct&&!IGN[a.ac])IGN[a.ac]=a.acct}
+  for(const s of d.mine||[])for(const a of s.also||[])if(a.ac&&a.acct&&!IGN[a.ac])IGN[a.ac]=a.acct}
+function srcNames(d){const used=new Set();for(const o of d.others)used.add(o.k),(o.also||[]).forEach(a=>used.add(a.k));for(const m of d.mine)(m.also||[]).forEach(a=>used.add(a.k));
+  const n=Object.keys(SRCREG).filter(k=>used.has(k)).map(k=>k==='i'?'Instagram spot accounts':(SRCREG[k].full||SRCREG[k].label));
+  return n.length>1?n.slice(0,-1).join(', ')+' & '+n[n.length-1]:(n[0]||"Joe's, Skate Seeker, Loke, Spotsesh, NJ Grind, findskatespots, Sk8spots, Four Wheels Rolling, Quartersnacks & ShredSpots")}
+ASSETS_READY.then(()=>fetch('data.json')).then(r=>r.json()).then(d=>{
+  applySrcReg(d);
+  ALL=[...d.mine,...d.others];
+  ALL.forEach(s=>{s.hay=[(s.vp||[]).map(v=>v.v+' '+v.s).join(' '),s.n,s.tw,s.a,s.d,s.no,(s.ps||[]).map(p=>p.c).join(' '),(s.also||[]).map(a=>a.n).join(' '),(s.ls||[]).join(' '),(s.nt||[]).join(' '),(s.pt||[]).map(p=>p.ti).join(' ')].join(' ').toLowerCase();
+    s.has=(s.ph&&s.ph.length)||(s.ex&&s.ex.length)||(s.cl&&s.cl.length)||s.t!=null||(s.also||[]).some(a=>a.t!=null);s.posted=(s.fl||[]).includes('Posted');s.cellar=s.tg.includes('Cellar door')});
+  marks=ALL;
+  controls();apply();
+  document.getElementById('sub').textContent=`${d.mine.length.toLocaleString()} of your pins (${d.mine.filter(s=>s.has).length.toLocaleString()} with photos) · ${d.others.length.toLocaleString()} more from ${srcNames(d)} · skateparks left out`;document.getElementById('sub').removeAttribute('data-loading');
+}).catch(e=>{console.error('data.json',e);const s=document.getElementById('sub');if(s&&!ALL.length)s.textContent='Could not load the spots. Check the connection, then reload the page.'});
+function controls(){
+  const n={};ALL.forEach(s=>n[s.k]=(n[s.k]||0)+1);n.c=(n.c||0)+ALL.filter(s=>s.posted).length;   // Crust Quest: your posted pins
+  document.getElementById('srcs').innerHTML=Object.keys(SRC).filter(k=>n[k]).map(k=>`<button class="chip" aria-pressed="${state.src.has(k)}" data-k="${k}">${ICON[k]?`<img class="sico" src="${ICON[k]}" alt="" style="box-shadow:0 0 0 2px ${SRC[k].c};border-radius:${ROUND.has(k)?'50%':'4px'}">`:`<span class="dot" style="background:${SRC[k].c}"></span>`}${SRC[k].label} ${(n[k]||0).toLocaleString()}</button>`).join('')+igChips();
+  const tc={};ALL.forEach(s=>s.tg.forEach(t=>tc[t]=(tc[t]||0)+1));
+  document.getElementById('tags').innerHTML=Object.keys(tc).filter(t=>t!=='Other').sort((a,b)=>tc[b]-tc[a]).map(t=>`<button class="chip" aria-pressed="${state.tags.has(t)}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+  const F={photos:'Has photos',nophotos:'Need photos',onlymine:'Only on your map',posted:'Posted on Crust Quest',unposted:'Not posted yet',cellar:'Cellar doors only',...(ALL.some(s=>(s.fl||[]).includes('City-approved'))?{cityok:'City-approved'}:{}),nopop:'Ride-on terrain',nogone:'Hide gone',noknob:'Hide knobbed'};
+  document.getElementById('flags').innerHTML=Object.entries(F).map(([k,v])=>`<button class="chip" aria-pressed="${state.flags.has(k)}" data-f="${k}">${v}</button>`).join('');
+  document.querySelectorAll('#srcs .chip').forEach(b=>b.onclick=()=>{if(b.dataset.ac)tg(IGX,b.dataset.ac);else tg(state.src,b.dataset.k);controls();apply()});
+  document.querySelectorAll('#tags .chip').forEach(b=>b.onclick=()=>{tg(state.tags,b.dataset.t);controls();apply()});
+  document.querySelectorAll('#flags .chip').forEach(b=>b.onclick=()=>{tg(state.flags,b.dataset.f);controls();apply()});
+}
+function tg(set,v){set.has(v)?set.delete(v):set.add(v)}
+let qt;document.getElementById('q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{state.q=e.target.value.trim().toLowerCase();apply()},200)};
+function ok(s){
+  if(!(state.src.has(s.k)||(s.posted&&state.src.has('c')))||(s.k==='i'&&IGX.has(s.ac)))return false;
+  if(state.tags.size&&!s.tg.some(t=>state.tags.has(t)))return false;
+  const F=state.flags;
+  if(F.has('photos')&&!s.has)return false;
+  if(F.has('nophotos')&&(s.has||s.k!=='m'))return false;
+  if(F.has('onlymine')&&(s.k!=='m'||(s.also||[]).length))return false;
+  if(state.town){if(state.town.startsWith('#g:')?!(s.li&&window.TOWNGRP&&TOWNGRP[s.li]===state.town.slice(3)):s.li!==state.town)return false}
+  if(F.has('posted')&&!s.posted)return false;
+  if(F.has('unposted')&&s.posted)return false;
+  if(F.has('cellar')&&!s.cellar)return false;
+  if(F.has('cityok')&&!(s.fl||[]).includes('City-approved'))return false;   // built or improved by the city for skating, not a skatepark
+  if(F.has('nopop')&&!s.np)return false;
+  if(F.has('nogone')&&(s.fl||[]).includes('Gone'))return false;   if(F.has('noknob')&&(s.fl||[]).some(f=>f==='Knobbed'||f==='Fenced'))return false;
+  if(state.q&&!s.hay.includes(state.q))return false;
+  return true;
+}
+function apply(){
+  const shown=ALL.filter(ok);pins.set(shown);
+  const res=document.getElementById('res');
+  res.innerHTML=state.q?`<div style="cursor:default;color:var(--muted)">${shown.length.toLocaleString()} match${shown.length===1?'':'es'}${shown.length>40?' · the first 40 are listed, add a word to narrow it':''}</div>`+shown.slice(0,40).map((s,i)=>`<div data-i="${ALL.indexOf(s)}" tabindex="0" role="button" data-kb><b>${esc(s.n)}</b><br><span>${esc(s.tw||s.a||'')} · ${srcLab(s)}</span></div>`).join(''):`<div style="cursor:default;color:var(--muted)">${shown.length.toLocaleString()} spots shown</div>`;
+  res.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{const s=ALL[+el.dataset.i];map.setView([s.la,s.lo],16);open(s)});
+}
+
+
+const PANES={tf:'pf',tp:'pp'};const ctl=document.getElementById('ctl');
+if(matchMedia('(max-width:640px)').matches)ctl.classList.add('min');
+function showTab(id){const already=document.getElementById(id).getAttribute('aria-selected')==='true'&&!ctl.classList.contains('min');
+  if(matchMedia('(max-width:640px)').matches&&already){ctl.classList.add('min');return}
+  ctl.classList.remove('min');
+  ['tf','tp','vbtn','hbtn'].forEach(t=>document.getElementById(t).setAttribute('aria-selected',t===id));
+  Object.entries(PANES).forEach(([t,p])=>document.getElementById(p).hidden=t!==id)}
+document.getElementById('tf').onclick=()=>showTab('tf');document.getElementById('tp').onclick=()=>showTab('tp');
+
+const AREAS=[['Map center',null],['NYC',40.72,-73.95],['Long Island',40.75,-73.45],['North Jersey',40.85,-74.17],['Philadelphia',39.96,-75.16],['Boston',42.35,-71.07],['Worcester',42.27,-71.8],['Providence',41.82,-71.41],['Baltimore',39.29,-76.61],['Washington DC',38.9,-77.03],['Richmond VA',37.54,-77.44],['Virginia Beach / Norfolk',36.86,-76.15],['Charleston WV',38.35,-81.63],['Morgantown WV',39.63,-79.96],['Pittsburgh',40.44,-79.99],['Rochester',43.16,-77.61],['Buffalo',42.89,-78.86],['Hartford / New Haven',41.5,-72.8],['Portland ME',43.66,-70.26]];
+const pa=document.getElementById('pa');pa.innerHTML=AREAS.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('');
+const pr=document.getElementById('pr'),pn=document.getElementById('pn');
+pr.oninput=()=>document.getElementById('prv').textContent=pr.value+' mi';pn.oninput=()=>document.getElementById('pnv').textContent=pn.value;
+['pnp','pph'].forEach(id=>{const b=document.getElementById(id);b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
+const mi=(a,b,c,d)=>{const R=3958.8,t=x=>x*Math.PI/180,dl=t(c-a),dn=t(d-b);const h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+let routeLayer=null;
+document.getElementById('pgo').onclick=()=>{
+  const a=AREAS[+pa.value];const c=a[1]==null?map.getCenter():{lat:a[1],lng:a[2]};
+  const R=+pr.value,N=+pn.value,noPop=document.getElementById('pnp').getAttribute('aria-pressed')==='true',prefPh=document.getElementById('pph').getAttribute('aria-pressed')==='true';
+  let cand=ALL.filter(s=>ok(s)&&mi(c.lat,c.lng,s.la,s.lo)<=R&&!(s.fl||[]).includes('Gone')&&(!noPop||s.np));
+  cand.forEach(s=>s._sc=(s.k==='m'?3:0)+(s.has?(prefPh?3:1):0)+(s.posted?1:0)+((s.fl||[]).includes('Waxed')?1:0)-((s.fl||[]).includes('Potential')?2:0)-mi(c.lat,c.lng,s.la,s.lo)/R);
+  cand.sort((x,y)=>y._sc-x._sc);let pool=cand.slice(0,N*3),route=[],cur={la:c.lat,lo:c.lng};
+  while(route.length<N&&pool.length){let bi=0,bd=1e9;pool.forEach((s,i)=>{const d=mi(cur.la,cur.lo,s.la,s.lo)-s._sc*0.4;if(d<bd){bd=d;bi=i}});const s=pool.splice(bi,1)[0];route.push(s);cur=s}
+  if(routeLayer)routeLayer.remove();
+  const el=document.getElementById('plan');
+  if(!route.length){el.innerHTML='<div class="sum">No spots match in that radius. Widen it, or turn on more sources or filters.</div>';return}
+  routeLayer=L.polyline([[c.lat,c.lng],...route.map(s=>[s.la,s.lo])],{color:css('--found'),weight:3,dashArray:'6 6'}).addTo(map);
+  map.fitBounds(routeLayer.getBounds(),{padding:[40,40]});
+  let tot=0,prev={la:c.lat,lo:c.lng};route.forEach(s=>{tot+=mi(prev.la,prev.lo,s.la,s.lo);prev=s});
+  const tms=new Set(route.flatMap(s=>s.tm||[]));
+  const advice=tms.has('School')?'Several are schools: go on a weekend, or after about 4pm on school days.':tms.has('Weekends')?'Some captions say weekends only.':'';
+  const pts=route.map(s=>`${s.la},${s.lo}`);const dest=pts[pts.length-1],wps=pts.slice(0,-1).slice(0,9).join('|');
+  const gm=`https://www.google.com/maps/dir/?api=1&origin=${a[1]==null?encodeURIComponent(c.lat+','+c.lng):encodeURIComponent(a[0])}&destination=${dest}${wps?'&waypoints='+encodeURIComponent(wps):''}`;
+  el.innerHTML=`<div class="sum">${route.length} stops · about ${Math.round(tot*1.3)} driving miles${noPop?' · ride-on terrain only (guessed from spot names)':''}</div>${advice?`<div class="sum" style="color:var(--loke)">${advice}</div>`:''}
+  <ol>${route.map((s,i)=>`<li data-i="${ALL.indexOf(s)}" tabindex="0" data-kb><b>${esc(s.n)}</b> <span style="color:var(--muted);font-size:12px">${srcLab(s)}${s.has?' · photos':''}</span>${(s.tm||[]).length?`<div class="tm">${s.tm.join(' · ')}</div>`:''}</li>`).join('')}</ol>
+  <a class="btn primary" href="${gm}" target="_blank" rel="noopener">Open route in Google Maps</a>`;
+  el.querySelectorAll('li').forEach(li=>li.onclick=()=>{const s=ALL[+li.dataset.i];map.setView([s.la,s.lo],16);open(s)});
+};
+
+
+const VW=document.getElementById('vids');
+document.getElementById('vbtn').onclick=()=>{['tf','tp','vbtn','hbtn'].forEach(t=>document.getElementById(t).setAttribute('aria-selected',t==='vbtn'));
+  const wasMin=ctl.classList.contains('min');
+  if(!ALL.length){VW.innerHTML='<button class="x" aria-label="Close">×</button><div class="m" id="vwait" style="margin:8px 44px 0 0">Loading the spots… the video index opens when they are in.</div>';VW.style.display='block';
+    VW.querySelector('.x').onclick=()=>{VW.style.display='none';showTab('tf');if(wasMin)ctl.classList.add('min')};
+    const w=setInterval(()=>{if(!ALL.length)return;clearInterval(w);if(VW.style.display==='block'&&VW.querySelector('#vwait'))document.getElementById('vbtn').onclick()},300);return}
+  const rows=[];ALL.forEach((s,i)=>{(s.vp||[]).forEach(v=>rows.push({...v,i}));(s.pt||[]).forEach(p=>rows.push({v:p.ti||'YouTube clip',s:'',m:'',g:p.id,y:'',u:'https://www.youtube.com/watch?v='+p.id+(p.t?'&t='+p.t+'s':''),i}));});
+  const render=(q,lim=1500)=>{const f=rows.filter(r=>!q||(r.v+' '+r.s+' '+r.m+' '+ALL[r.i].n).toLowerCase().includes(q));
+    const g={},title={};f.forEach(r=>{const k=r.g||r.v;(g[k]=g[k]||[]).push(r);if(!title[k]||r.u)title[k]=r.v+(r.y?' ('+r.y+')':'')});
+    const keys=Object.keys(g).sort((a,b)=>g[b].length-g[a].length||a.localeCompare(b));
+    let cut=keys.length;for(let i=0,n=0;i<keys.length;i++){n+=g[keys[i]].length;if(n>lim&&i){cut=i;break}}   // about lim clips per page
+    VW.querySelector('#vl').innerHTML=`<div class="m" style="margin:6px 0 10px">${f.length} clips · ${keys.length} videos/labels</div>`+keys.slice(0,cut).map(k=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b style="font:700 15px var(--display)">${esc(title[k])}</b>${g[k][0].m?` <span class="m">${esc(g[k][0].m)}</span>`:''}${g[k].map(r=>`<div style="font-size:13px;margin:3px 0 0 10px"><a href="#" data-i="${r.i}" style="color:var(--mine)">${esc(ALL[r.i].n)}</a>${r.s?` <span class="m">· ${esc(r.s)}</span>`:''}${r.u?` · <a href="${esc(r.u)}" target="_blank" rel="noopener" style="color:var(--joe)">watch${/t=\d+/.test(r.u)?' @ '+(()=>{const t=+r.u.match(/t=(\d+)/)[1];return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')})():''}</a>`:''}</div>`).join('')}</div>`).join('')+(keys.length>cut?`<button type="button" class="btn" id="vmore">Show more (${(keys.length-cut).toLocaleString()} more videos)</button>`:'');
+    {const vm=VW.querySelector('#vmore');if(vm)vm.onclick=()=>render(q,lim+1500)}
+    VW.querySelectorAll('[data-i]').forEach(a=>a.onclick=e=>{e.preventDefault();VW.style.display='none';showTab('tf');if(wasMin)ctl.classList.add('min');const s=ALL[+a.dataset.i];map.setView([s.la,s.lo],16);open(s)})};
+  VW.innerHTML=`<button class="x" aria-label="Close">×</button><h2 style="font:700 22px var(--display);text-transform:uppercase;margin:0 40px 6px 0">Video parts index</h2><input id="vq" type="search" placeholder="Search skater, video, filmer or spot…" aria-label="Search video parts" style="width:100%;max-width:520px;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:14px var(--body)"><div id="vl"></div>`;
+  VW.style.display='block';VW.querySelector('.x').onclick=()=>{VW.style.display='none';showTab('tf');if(wasMin)ctl.classList.add('min')};
+  VW.querySelector('#vq').oninput=e=>render(e.target.value.trim().toLowerCase());render('');
+};
+
+function open(s){
+  const side=document.getElementById('side');
+  const linkify=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.length>44?u.slice(0,44)+'…':u}</a>`);
+  const ph=[];
+  (s.ph||[]).forEach(p=>ph.push(thumb(p.t,p.s,p.u)));
+  if(s.t!=null)ph.push(thumb(s.t,SRC[s.k].label,s.ig||s.u));
+  (s.ex||[]).forEach(t=>ph.push(thumb(t,SRC[s.k].label,s.u)));
+  (s.dups||[]).forEach(a=>{if(a.t!=null)ph.push(thumb(a.t,((SRC[a.k||s.k]||{}).label||'')+': '+a.n,a.u))});
+  (s.also||[]).forEach(a=>{if(a.t!=null)ph.push(thumb(a.t,SRC[a.k].label+(a.b?' · bust '+a.b:''),a.ig||a.u))});
+  {const seen=new Set();for(let i=0;i<ph.length;i++){const t=(ph[i].match(/data-t="(\d+)"/)||[])[1];if(t===undefined)continue;if(seen.has(t)){ph.splice(i,1);i--}else seen.add(t)}}
+  const mine=s.k==='m';
+  const townTxt=mine?(s.li?townLabel(s.li):s.tw):(s.a||'');
+  const chips=`${townTxt?`<span class="townc">${esc(townTxt)}</span>`:''}${mine?(s.posted?`<span class="src cqb" title="Posted on @crust.quest">${srcIcon('c')}Crust Quest</span>`:''):`<span class="src" style="background:${SRC[s.k].c};display:inline-flex;align-items:center">${srcIcon(s.k)}${SRC[s.k].label}</span>`}${s.b?`<span class="tag">bust ${esc(s.b)}</span>`:''}${s.tg.filter(t=>t!=='Other').map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${(s.fl||[]).filter(f=>!(f==='Posted'&&s.posted&&mine)).map(f=>{const sc={Gone:'#d64541',Knobbed:'#e67e22',Fenced:'#9b59b6','City-approved':'var(--cityok)'}[f];return sc?`<span class="tag" style="border-color:${sc};color:${sc};font-weight:700" title="${esc(f==='City-approved'?'Built or improved by the city for skating, but not a skatepark':(s.stw||''))}">${f==='Gone'&&!mine?'Reported gone':esc(f)}</span>`:`<span class="tag">${esc(f)}</span>`}).join('')}${(s.ls||[]).map(l=>`<span class="tag lst">${esc(l)}</span>`).join('')}${s.np?'<span class="tag" style="border-color:var(--found);color:var(--found)">ride-on</span>':''}${(s.tm||[]).map(t=>`<span class="tag" style="border-color:var(--loke);color:var(--loke)">${esc(t)}</span>`).join('')}${mine&&!(s.also||[]).length&&!(s.dups||[]).length?'<span class="tag" style="border-color:var(--mine);color:var(--mine);font-weight:700">only on your map</span>':''}${(s.xs&&s.xs.length)?`<span class="tag" style="border-color:var(--found);color:var(--found);font-weight:700">also on ${s.xs.map(esc).join(', ')} · not on your map</span>`:''}${s.hid?'<span class="tag" style="border-color:var(--sesh);color:var(--sesh);font-weight:700" title="Spotsesh kept this spot\'s precise location non-public; this pin may be approximate">hidden on Spotsesh · approx.</span>':''}`;
+  const clips=(s.cl||[]).length?`<div class="sec cliph"><h3>${mine?'Your clips':'Clips'}</h3>${s.cl.map(c=>`<figure><video src="${esc(AS(c.s))}" controls playsinline preload="metadata"></video><figcaption>${esc(c.c)}</figcaption></figure>`).join('')}</div>`:'';
+  const yurl=p=>`https://www.youtube.com/watch?v=${p.id}${p.t?`&t=${p.t}s`:''}`;
+  const pt=s.pt||[];
+  const parts=pt.length?`<div class="sec"><h3>Video parts</h3><div class="ytg">${pt.map(p=>`<a href="${yurl(p)}" target="_blank" rel="noopener" title="${esc(p.ti)}">${p.th!=null?`<div class="yth" style="${sprite(p.th)}"></div>`:''}</a>`).join('')}</div><div class="ytl">${pt.map(p=>`<a href="${yurl(p)}" target="_blank" rel="noopener">${esc(p.ti)}</a>`).join('')}</div></div>`:'';
+  const ptIds=new Set(pt.map(p=>p.id));
+  const otherVids=(s.vp||[]).filter(v=>!/youtu/.test(v.u||'')||![...ptIds].some(id=>(v.u||'').includes(id)));
+  const vids=otherVids.length?`<div class="sec"><h3>Other videos</h3><div class="ytl">${otherVids.map(v=>v.u?`<a href="${esc(v.u)}" target="_blank" rel="noopener">${esc(v.v)}${v.y?' ('+esc(v.y)+')':''}${v.s?' · '+esc(v.s):''}</a>`:`<div style="font-size:13px">${esc(v.v)}</div>`).join('')}</div></div>`:'';
+  const posts=cqPosts(s);   // the Crust Quest source section: logo, @crust.quest, each post (date, caption, link)
+  const notes=(s.nt||[]).length?`<div class="sec"><h3>Your notes</h3>${s.nt.map(n=>`<div class="notebox">${linkify(n)}</div>`).join('')}</div>`:(s.d?`<div class="sec"><h3>Description</h3><div class="notebox">${linkify(s.d)}</div></div>`:'');
+  const also=(s.also||[]).length?`<div class="sec"><h3>Also on</h3>${s.also.map(a=>a.k==='i'?igBlock(a):`<div style="font-size:13px;margin:10px 0 12px"><div style="display:flex;align-items:center">${srcIcon(a.k)}<span class="src" style="background:${SRC[a.k].c};margin:0 6px 0 0">${SRC[a.k].label}</span>${a.u?`<a href="${esc(a.u)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">${esc(a.n)}</a>`:`<span style="font-weight:600">${esc(a.n)}</span>`}${a.cqf?' <span class="tag" style="border-color:var(--mine);color:var(--mine)">originally a Crust Quest find</span>':''}${a.b?` · bust ${esc(a.b)}`:''}</div>${a.d?`<div class="m" style="margin:4px 0 5px 2px">${linkify(a.d)}</div>`:''}${srcBtn(a.k,a.u||a.ig)}</div>`).join('')}</div>`:'';
+  const dups=(s.dups||[]).length?`<div class="sec"><h3>Same spot, also listed as</h3>${s.dups.map(a=>`<div style="font-size:13px;margin:4px 0">${a.u?srcBtn(a.k||s.k,a.u).replace('View on '+((SRC[a.k||s.k]||{}).label||''),esc(a.n)):esc(a.n)}</div>`).join('')}</div>`:'';
+  const links=(s.ln||[]).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0])}</a>`).join('');
+  const own=s.k==='j'?srcBtn('j',s.ig):(s.u?srcBtn(s.k,s.u):'');
+  side.innerHTML=`<button class="x" aria-label="Close">×</button><h2>${esc(s.n)}</h2>${mine&&s.tl?`<div class="m tlm" title="Google keeps this label on an area, so the pin stands in at the area's centre">Somewhere in ${esc(s.tn||s.tw||'its area')}: Google keeps your label on the area, not on the spot</div>`:`<div class="m">${esc(mine?(s.a||s.tw):(s.ty?s.ty:''))}</div>`}
+  <div>${chips}</div>${s.stw?`<div class="m" style="margin-top:6px">Status from ${esc(s.stw)}</div>`:''}
+  ${ph.length?`<div class="strip">${ph.join('')}</div>`:((s.cl||[]).length||pt.length?'':'<div class="m" style="margin-top:10px">No photos yet.</div>')}
+  ${clips}${parts}${vids}${s.k==='i'?igBlock(s,1):notes}${posts}${also}${dups}
+  ${(own||links)?`<div class="sec"><h3>Links</h3><div class="links" style="margin-top:0">${own}${links}</div></div>`:''}
+  <div class="links" style="margin-top:14px">${s.tl?'':`<a class="btn primary" href="https://www.google.com/maps/dir/?api=1&destination=${s.la},${s.lo}" target="_blank" rel="noopener">Directions</a>`}<a class="btn${s.tl?' primary':''}" href="https://www.google.com/maps/search/?api=1&query=${s.tl&&s.tn?encodeURIComponent(s.tn):s.la+','+s.lo}" target="_blank" rel="noopener">Google Maps</a>${s.tl?'':`<a class="btn" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${s.la},${s.lo}" target="_blank" rel="noopener">Street View</a>`}</div>`;
+  side.classList.add('open');side.scrollTop=0;igPosters(side);
+  side.querySelector('.x').onclick=()=>side.classList.remove('open');
+  // A photo with a source is wrapped in an <a> that opens the original; only photos with no source (no
+  // parent link) fall back to the in-page zoom on click.
+  side.querySelectorAll('.th').forEach(el=>{if(el.closest('a'))return;el.onclick=()=>{const b=lb.querySelector('.big');b.setAttribute('style',sprite(+el.dataset.t));lb.querySelector('.t').textContent=el.dataset.full;const fv=lb.querySelector('.fv');if(VAULT&&VAULT.has(+el.dataset.t)){fv.href=VAULT.get(+el.dataset.t)+'#t'+el.dataset.t;fv.hidden=false}else fv.hidden=true;lb.classList.add('open')}});
+}
+
+// ---- Towns: official municipal lines only (no hamlets/villages/CDPs/neighbourhoods) for the Northeast, the Maritimes and
+// southern ON/QC. counties.json (dissolved counties + yellow cities) is always on: the low-zoom view and the base fill under
+// unincorporated MD/DE. At z>=8 each state's towns/<ST>.json (TopoJSON) lazy-loads onto one shared canvas. towns/index.json
+// (key, display name, county, bbox, label point) feeds TOWNDISP/TOWNGRP, the town search and the in-view labels.
+let TOWNDISP={},TIDX=null,GBB={},GORDER=[];window.TOWNGRP={};
+// County coloring: each county a neighbor-distinct color (cci, across state/province lines), real cities in yellow
+const CPAL={day:['#cfe0b0','#bcd6ea','#eccfe0','#f1dca6','#c9e2d6','#e3d4b0'],zine:['#cdd9b0','#c3cdbd','#ddccc0','#ddd0ac','#c8d3c2','#d9cdb2']};
+const CITYCOL={day:'#f4cf4a',zine:'#e6c24a'},TOWNZ=8;
+map.createPane('pcounty').style.zIndex=215;map.createPane('plabels').style.zIndex=440;
+const townRend=L.canvas({pane:'ptowns',padding:.2}),ctyRend=L.canvas({pane:'pcounty',padding:.2});
+const townFill=p=>p.y?(theme==='zine'?CITYCOL.zine:CITYCOL.day):(theme==='zine'?CPAL.zine:CPAL.day)[(p.c||0)%6];
+function townStyle(f){const p=f.properties;   // k key, c county color, y city, b NYC borough
+  if(theme==='night')return{color:p.b?css('--joe'):css('--mine'),weight:p.b?1.8:1,opacity:.55,fill:false,dashArray:p.b?null:'3 3'};
+  return{color:theme==='day'?'#fff':'#6e6558',weight:p.b?2.2:1,opacity:1,fill:true,fillColor:townFill(p),fillOpacity:1,dashArray:null}}
+function ctyStyle(f){const p=f.properties;   // counties: n name, c color; cities (object y): k key
+  if(theme==='night')return{color:p.k?css('--loke'):css('--muted'),weight:.7,opacity:.45,fill:false};
+  return{color:theme==='day'?'#fff':'#6e6558',weight:p.k?.4:.8,opacity:1,fill:true,fillColor:townFill(p.k?{y:1}:p),fillOpacity:1}}
+const townLabel=k=>TOWNDISP[k]||k;
+let ctyLayers=[];const TST={},labG=L.layerGroup().addTo(map);
+// Dec 8: only shapes near the view stay on the canvas. Every zoom re-projects each polygon on a canvas, and the ~12k county,
+// city and town shapes froze every zoom for 0.3-0.5 s. Each group G keeps all its shapes (G.all, built off-map) and shows
+// the ones whose box meets the view padded by 30% (G.vis), re-checked after each move.
+const CTYG=[];
+function cullG(G){if(!G||!G.all||!G.vis)return;const v=map.getBounds().pad(.3);
+  for(const o of G.all){const on=G.vis.hasLayer(o.l);
+    if(v.intersects(o.b)){if(!on){o.l.setStyle(G.sty(o.l.feature));G.vis.addLayer(o.l)}}else if(on)G.vis.removeLayer(o.l)}}
+fetch('counties.json').then(r=>r.json()).then(t=>{ctyLayers=['c','y'].map(o=>{const G={all:[],sty:ctyStyle};
+  L.geoJSON(topojson.feature(t,t.objects[o]),{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty',onEachFeature:(f,l)=>G.all.push({l,b:l.getBounds()})});
+  G.vis=L.geoJSON(null,{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty'}).addTo(map);CTYG.push(G);cullG(G);return G.vis})});
+// Dec 17: counties.json is the eastern US only, so the 19 western states sat flat (state colour) at overview zoom and only got
+// county detail at z>=8. west_counties.json (dissolved western counties, same {n,s,c} schema) colours the whole US at overview.
+fetch('west_counties.json').then(r=>r.ok?r.json():null).then(t=>{if(!t||!t.objects||!t.objects.c)return;const G={all:[],sty:ctyStyle};
+  L.geoJSON(topojson.feature(t,t.objects.c),{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty',onEachFeature:(f,l)=>G.all.push({l,b:l.getBounds()})});
+  G.vis=L.geoJSON(null,{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty'}).addTo(map);CTYG.push(G);cullG(G)}).catch(()=>{});
+// lazy per-state town files: load when the view meets a state's bbox at z>=8; drop far-away states from the map (kept in memory)
+function townsNeeded(){if(!TIDX)return;const z=map.getZoom(),v=map.getBounds(),near=v.pad(.6);
+  for(const st in TIDX.s){const b=TIDX.s[st].b,bb=L.latLngBounds([b[1],b[0]],[b[3],b[2]]),T=TST[st];
+    if(z>=TOWNZ&&v.intersects(bb)){
+      if(!T){TST[st]={};fetch('towns/'+st+'.json').then(r=>r.json()).then(t=>{   // built in ~30 ms slices so a 2,500-town state never freezes the map
+        const F=topojson.feature(t,t.objects.t).features,G=TST[st];G.all=[];G.sty=townStyle;
+        const mk=L.geoJSON(null,{style:townStyle,interactive:false,renderer:townRend,pane:'ptowns',onEachFeature:(f,l)=>G.all.push({l,b:l.getBounds()})});
+        G.vis=G.layer=L.geoJSON(null,{style:townStyle,interactive:false,renderer:townRend,pane:'ptowns'});let i=0;
+        (function step(){const t0=performance.now();while(i<F.length&&performance.now()-t0<30)mk.addData(F[i++]);cullG(G);if(i<F.length)setTimeout(step,0)})();townsNeeded()})}
+      else if(T.layer&&!map.hasLayer(T.layer))T.layer.addTo(map)}
+    else if(T&&T.layer&&map.hasLayer(T.layer)&&(z<TOWNZ-.5||!near.intersects(bb)))map.removeLayer(T.layer)}}
+// labels: towns in view only, biggest/cities first, skipped where the name would not fit inside the town or would collide
+let labCtx=null,labFont='';
+function townLabels(){labG.clearLayers();if(!TIDX||map.getZoom()<9)return;
+  const v=map.getBounds(),W=v.getWest(),E=v.getEast(),S=v.getSouth(),N=v.getNorth(),cand=[];
+  for(const r of TIDX.t)if(!(r[9]&8)&&r[7]>=W&&r[7]<=E&&r[8]>=S&&r[8]<=N)cand.push(r);   // flag 8: "outside towns" county row, no label
+  cand.sort((a,b)=>((b[9]&3)-(a[9]&3))||((b[5]-b[3])*(b[6]-b[4])-(a[5]-a[3])*(a[6]-a[4])));
+  if(!labCtx){labCtx=document.createElement('canvas').getContext('2d');labFont=css('--body')}
+  const put=[];
+  for(const r of cand){if(put.length>=220)break;const nm=r[0].split(', ')[0],f=r[9]&2?'900 13px ':r[9]&1?'800 12px ':'700 11px ';
+    labCtx.font=f+labFont;const w=labCtx.measureText(nm).width+4,h=r[9]&2?16:14;
+    const p0=map.latLngToContainerPoint([r[4],r[3]]),p1=map.latLngToContainerPoint([r[6],r[5]]);
+    if(p1.x-p0.x<w*.85||p0.y-p1.y<h*1.3)continue;
+    const c=map.latLngToContainerPoint([r[8],r[7]]),bx=[c.x-w/2-3,c.y-h/2-2,c.x+w/2+3,c.y+h/2+2];
+    if(put.some(q=>q[0]<bx[2]&&q[2]>bx[0]&&q[1]<bx[3]&&q[3]>bx[1]))continue;put.push(bx);
+    L.marker([r[8],r[7]],{pane:'plabels',interactive:false,keyboard:false,icon:L.divIcon({className:'twl'+(r[9]&2?' b':r[9]&1?' c':''),html:esc(nm),iconSize:null})}).addTo(labG)}}
+function townsRestyle(){ctyLayers.forEach(l=>l.setStyle(ctyStyle));for(const st in TST)if(TST[st].layer)TST[st].layer.setStyle(townStyle);townLabels()}
+map.on('moveend',()=>{townsNeeded();for(const st in TST)if(TST[st].layer&&map.hasLayer(TST[st].layer))cullG(TST[st]);CTYG.forEach(cullG);townLabels()});
+// town search (type-ahead, grouped State -> County -> Town); sets state.town to a key or '#g:<group>'
+const tq=document.getElementById('townq'),tl=document.getElementById('townl'),tx=document.getElementById('townx');
+const fold=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+let tItems=[],tAct=-1,tLab='';
+function tpSet(v,lab,bb){state.town=v;tLab=lab||'';tq.value=tLab;tq.classList.toggle('set',!!v);tx.hidden=!v;tpClose();apply();
+  if(bb)map.fitBounds([[bb[1],bb[0]],[bb[3],bb[2]]],{padding:[24,24],maxZoom:14})}
+function tpClose(){tl.hidden=true;tq.setAttribute('aria-expanded','false')}
+function tpList(){const q=fold(tq.value.trim()===tLab&&state.town?'':tq.value.trim());let h='';const items=[];
+  const it=(cls,html,fn)=>{items.push(fn);h+=`<div class="it${cls}" role="option" data-i="${items.length-1}">${html}</div>`};
+  const grp=g=>it(' all',`All of ${esc(g)}`,()=>tpSet('#g:'+g,'All of '+g,GBB[g]));
+  if(!q){it(' all','All of the map',()=>tpSet('',''));GORDER.forEach(grp)}
+  else{GORDER.filter(g=>fold(g).startsWith(q)||fold(g).includes(' '+q)).forEach(grp);
+    const sc=f=>f.startsWith(q)?0:f.includes(' '+q)||f.includes('-'+q)?1:f.includes(q)?2:9;   // "City of Worcester" scores as "Worcester" (it ranked below Worcester County, MD)
+    const hits=[];for(const r of TIDX.t){let s=Math.min(sc(r.f),sc(r.f2||r.f));
+      if(s>2){if(TIDX.c[r[2]].f.startsWith(q))s=3;else continue}hits.push([s,r])}
+    hits.sort((a,b)=>a[0]-b[0]||a[1][1].localeCompare(b[1][1]));
+    const by=new Map();for(const [,r] of hits.slice(0,80)){const g=TIDX.g[r[10]],c=TIDX.c[r[2]][0];if(!by.has(g))by.set(g,new Map());const m=by.get(g);if(!m.has(c))m.set(c,[]);m.get(c).push(r)}
+    for(const [g,m] of by){h+=`<div class="gh">${esc(g)}</div>`;for(const [c,rs] of m){h+=`<div class="ch">${esc(c)}</div>`;rs.forEach(r=>it('',esc(r[1]),()=>tpSet(r[0],r[1],r.slice(3,7))))}}
+    if(!items.length)h='<div class="ch">No town matches</div>'}
+  tl.innerHTML=h;tItems=items;tAct=-1;tl.hidden=false;tl.scrollTop=0;tq.setAttribute('aria-expanded','true');if(innerWidth>640)tl.scrollIntoView({block:'nearest'});
+  tl.querySelectorAll('[data-i]').forEach(el=>el.onmousedown=e=>{e.preventDefault();tItems[+el.dataset.i]()})}
+tq.addEventListener('input',()=>{if(TIDX)tpList()});
+tq.addEventListener('focus',()=>{if(TIDX){if(state.town)tq.select();tpList();if(innerWidth<=640)setTimeout(()=>tq.scrollIntoView({block:'start'}),50)}});
+tq.addEventListener('blur',()=>setTimeout(()=>{tpClose();tq.value=tLab},120));
+tq.addEventListener('keydown',e=>{const its=[...tl.querySelectorAll('[data-i]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(tl.hidden)tpList();tAct=Math.max(0,Math.min(its.length-1,tAct+(e.key==='ArrowDown'?1:-1)));its.forEach((el,i)=>el.setAttribute('aria-selected',i===tAct));if(its[tAct])its[tAct].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();const el=its[Math.max(tAct,0)];if(el)tItems[+el.dataset.i]()}
+  else if(e.key==='Escape'){tpClose();tq.blur()}});
+tx.onclick=()=>tpSet('','');
+fetch('towns/index.json').then(r=>r.json()).then(d=>{
+  d.c.forEach(c=>c.f=fold(c[0]));
+  for(const r of d.t){const g=d.g[r[10]];TOWNDISP[r[0]]=r[1];TOWNGRP[r[0]]=g;r.f=fold(r[1]);r.f2=fold(r[1].replace(/^(City|Town|Township|Borough|Village|Municipality|Charter Township) of /i,''));
+    const b=GBB[g]||(GBB[g]=[180,90,-180,-90]);b[0]=Math.min(b[0],r[3]);b[1]=Math.min(b[1],r[4]);b[2]=Math.max(b[2],r[5]);b[3]=Math.max(b[3],r[6])}
+  GORDER=['Long Island','New York City',...d.g.filter(g=>g!=='Long Island'&&g!=='New York City')].filter(g=>GBB[g]);
+  TIDX=d;townsNeeded();townLabels();if(state.town&&ALL.length)apply()});
+// ---- Still hunting (was its own page)
+let HUNT=[];fetch('hunt.json').then(r=>r.json()).then(d=>HUNT=d);
+document.getElementById('hbtn').onclick=()=>{['tf','tp','vbtn','hbtn'].forEach(t=>document.getElementById(t).setAttribute('aria-selected',t==='hbtn'));const wasMin=ctl.classList.contains('min');
+  const cats=[...new Set(HUNT.map(h=>h.cat))];
+  const card=h=>`<div class="hcard"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font:700 16px var(--display)">${esc(h.name)}</b><span class="tag" style="${h.status==='hunting'?'':'border-color:var(--found);color:var(--found)'}">${h.status==='hunting'?'Still hunting':h.status==='found'?'Found':'Located'}</span></div>
+    <div class="m">${esc(h.area||'')}${h.cat?' · '+esc(h.cat):''}</div>
+    ${(h.photos||[]).length?`<div class="strip" style="margin:8px 0 0">${h.photos.map(p=>`<img src="${esc(AS(p))}" alt="" loading="lazy" style="height:150px;border-radius:7px;flex:none">`).join('')}</div>`:''}
+    ${(h.clips||[]).map(c=>`<figure style="margin:8px 0 0"><video src="${esc(AS(c.src))}" poster="${esc(AS(c.poster))}" controls playsinline preload="none" style="width:100%;max-height:420px;border-radius:8px;background:#000"></video><figcaption class="m" style="font-size:12px">${esc(c.cap)}</figcaption></figure>`).join('')}
+    ${h.desc?`<div style="font-size:13.5px;margin-top:8px">${esc(h.desc)}</div>`:''}
+    ${h.credit?`<div class="m" style="font-size:12px;margin-top:4px">${esc(h.credit)}</div>`:''}
+    ${(h.tips||[]).length?`<div class="sec"><h3>Leads & search tips</h3>${h.tips.map(t=>`<div class="notebox">${esc(t)}</div>`).join('')}</div>`:''}
+    ${(h.links||[]).length?`<div class="links">${h.links.map(u=>`<a href="${esc(typeof u==='string'?u:u.url)}" target="_blank" rel="noopener">${esc((typeof u==='string'?u:u.url).replace(/^https?:\/\/(www\.)?/,'').slice(0,34))}</a>`).join('')}</div>`:''}
+    ${h.found?`<div class="links"><a class="btn primary" href="#" data-lat="${h.found.lat}" data-lon="${h.found.lon}">Show on map</a><span class="m" style="font-size:12px;align-self:center">${esc(h.found.addr||'')}</span></div>`:''}</div>`;
+  const render=c=>{VW.querySelector('#hl').innerHTML=HUNT.filter(h=>!c||h.cat===c).map(card).join('');
+    VW.querySelectorAll('[data-lat]').forEach(a=>a.onclick=e=>{e.preventDefault();VW.style.display='none';showTab('tf');if(wasMin)ctl.classList.add('min');map.setView([+a.dataset.lat,+a.dataset.lon],17)})};
+  VW.innerHTML=`<button class="x" aria-label="Close">×</button><h2 style="font:700 22px var(--display);text-transform:uppercase;margin:0 40px 6px 0">Still hunting</h2><div class="m" style="margin-bottom:8px">${HUNT.filter(h=>h.status==='hunting').length} spots you're still trying to find · send a link anytime and it lands here</div><div class="row" id="hc"><button class="chip" aria-pressed="true" data-c="">All ${HUNT.length}</button>${cats.map(c=>`<button class="chip" aria-pressed="false" data-c="${esc(c)}">${esc(c)} ${HUNT.filter(h=>h.cat===c).length}</button>`).join('')}</div><div id="hl"></div>`;
+  VW.style.display='block';VW.querySelector('.x').onclick=()=>{VW.style.display='none';showTab('tf');if(wasMin)ctl.classList.add('min')};
+  VW.querySelectorAll('#hc .chip').forEach(b=>b.onclick=()=>{VW.querySelectorAll('#hc .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render(b.dataset.c)});render('');
+};
+
+document.querySelectorAll('#theme .chip').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.th===theme);b.onclick=()=>setTheme(b.dataset.th)});
+</script>
+<script>
+/* ---- Web of connections + share links (data: web.json from scripts/connections.py; re-run it after every data.json rebuild)
+   Spot ID (same in connections.py): base36 of cyrb53 kept to 40 bits ((h2&255)*2^32+h1) over the UTF-16 code units of
+   `${k}|${n}|${floor(la*1e5+.5)}|${floor(lo*1e5+.5)}`; data order (mine, then others) settles collisions: later twins get -2, -3...
+   web.json loads the first time a spot opens. While a spot is open: a "Connected" panel section, curved lines per relation on
+   the 'pweb' canvas pane (above town fills, below pins) that grow out, then carry a soft pulse (static under reduced motion),
+   a Copy link button (#s-<id>), and the URL hash follows the open spot; #s-<id> opens on load and on hashchange. */
+(function(){
+const REL={v:'Same video part',p:'Same place',n:'Around here',u:'Same people'},ROLE={a:'posted',t:'tagged',s:'skater',f:'filmer',c:'credited'};
+const RM=matchMedia('(prefers-reduced-motion: reduce)'),side=document.getElementById('side');
+function webHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);
+  return (h2&255)*4294967296+(h1>>>0)}
+const R5=x=>x==null?'':String(Math.floor(x*1e5+.5));
+let IDS=null,IDA=null,IDN=0;
+function ids(){if(IDS&&IDA===ALL&&IDN===ALL.length)return IDS;IDS=new Map();IDA=ALL;IDN=ALL.length;
+  for(const s of ALL){let id=webHash(`${s.k}|${s.n}|${R5(s.la)}|${R5(s.lo)}`).toString(36);if(IDS.has(id)){let j=2;while(IDS.has(id+'-'+j))j++;id+='-'+j}s._id=id;IDS.set(id,s)}
+  for(const s of ALL)if(s.on){const o=webHash(`${s.k}|${s.on}|${R5(s.la)}|${R5(s.lo)}`).toString(36);if(!IDS.has(o))IDS.set(o,s)}   // a pin whose " · Town" part was corrected: its old share links still open it
+  return IDS}
+let WEB=null,webP=null;
+const loadWeb=()=>webP||(webP=fetch('web.json').then(r=>{if(!r.ok)throw new Error('web.json '+r.status);return r.json()}).then(w=>WEB=w,e=>{webP=null;throw e}));
+const dm=(a,b)=>Math.hypot((b.lo-a.lo)*Math.cos((a.la+b.la)*Math.PI/360)*111320,(b.la-a.la)*110540);
+const far=d=>d<305?Math.max(10,Math.round(d*3.281/10)*10)+' ft':(d/1609.3).toFixed(d<16e3?1:0)+' mi';
+const mmss=t=>t==null||t<0?'':Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+function conns(s){const w=WEB,M=ids(),r=w&&w.s&&w.s[s._id];if(!r)return null;const sp=x=>M.get(w.ids[x]),byD=(a,b)=>dm(s,a)-dm(s,b);
+  return{v:(r[0]||[]).map(i=>w.V[i]).filter(Boolean).map(V=>{const list=V[2].map(sp);return{ti:V[0],yt:V[1],list,t:V[3],k:list.indexOf(s)}}).sort((a,b)=>a.list.length-b.list.length),
+    p:(r[1]||[]).map(a=>({l:w.L[a[0]],list:a.slice(1).map(sp).filter(Boolean)})).filter(x=>x.list.length),
+    n:(r[2]||[]).map(sp).filter(Boolean),
+    u:(r[3]||[]).map(i=>w.P[i]).filter(Boolean).map(P=>({h:P[0],ro:P[1],list:P[2].map(sp).filter(x=>x&&x!==s).sort(byD)})).filter(x=>x.list.length)}}
+const chip=(t,meta,cls)=>`<button type="button" class="wchip${cls?' '+cls:''}" data-w="${t._id}">${esc(t.n)}${meta?` <small>${esc(meta)}</small>`:''}</button>`;
+function panelHTML(s,c){
+  const g=(k,body)=>body?`<div class="wg" style="--wc:var(--w${k})"><div class="wh">${REL[k]}</div>${body}</div>`:'';
+  const vid=(v,full)=>{const k=v.k,N=v.list.length,pv=k>0?v.list[k-1]:null,nx=k>=0&&k<N-1?v.list[k+1]:null,t0=k>=0?v.t[k]:-1,u=v.yt?`https://www.youtube.com/watch?v=${v.yt}${t0>0?'&t='+t0+'s':''}`:'';
+    return `<div class="wsub">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(v.ti)}</a>`:esc(v.ti)} <span class="m">· ${k>=0?`spot ${k+1} of ${N}`:N+' spots'}${t0>0?' · '+mmss(t0):''}</span></div>
+    ${pv||nx?`<div>${pv?chip(pv,'previous'+(v.t[k-1]>=0?' · '+mmss(v.t[k-1]):'')):''}${nx?chip(nx,'next'+(v.t[k+1]>=0?' · '+mmss(v.t[k+1]):'')):''}</div>`:''}
+    ${full&&N>2?`<details><summary>All ${N} spots in order</summary>${v.list.map((t,i)=>t?chip(t,mmss(v.t[i]),t===s?'cur':''):'').join('')}</details>`:''}`};
+  const V=c.v.slice(0,4).map(v=>vid(v,1)).join('')+(c.v.length>4?`<details><summary>${c.v.length-4} more videos</summary>${c.v.slice(4).map(v=>vid(v,0)).join('')}</details>`:'');
+  const P=c.p.map(p=>`<div class="wsub">Also at ${esc(p.l)}</div><div>${p.list.map(t=>chip(t,far(dm(s,t)))).join('')}</div>`).join('');
+  const N=c.n.length?`<div>${c.n.map(t=>{const sh=(t.tg||[]).filter(x=>x!=='Other'&&(s.tg||[]).includes(x));return chip(t,far(dm(s,t))+(sh.length?' · '+sh.join(', '):''))}).join('')}</div>`:'';
+  const U=c.u.map(u=>`<div class="wsub"><a href="https://www.instagram.com/${encodeURIComponent(u.h.replace(/^@/,''))}/" target="_blank" rel="noopener">${esc(u.h)}</a> <span class="m">· ${[...u.ro].map(r=>ROLE[r]||r).join(', ')} · ${u.list.length+1} spots</span></div><div>${u.list.slice(0,6).map(t=>chip(t,far(dm(s,t)))).join('')}</div>${u.list.length>6?`<details><summary>${u.list.length-6} more</summary>${u.list.slice(6).map(t=>chip(t,far(dm(s,t)))).join('')}</details>`:''}`).join('');
+  const n=new Set([...c.v.flatMap(v=>v.list),...c.p.flatMap(p=>p.list),...c.n,...c.u.flatMap(u=>u.list)].filter(t=>t&&t!==s)).size;
+  return `<h3>Connected <span class="m">· ${n} spot${n===1?'':'s'}</span></h3>${g('v',V)}${g('p',P)}${g('n',N)}${g('u',U)}`}
+// ---- the web on the map: one canvas in its own pane, redrawn per frame only while a spot is open
+const pane=map.createPane('pweb');pane.style.zIndex=440;pane.style.pointerEvents='none';
+const cv=L.DomUtil.create('canvas','leaflet-zoom-animated',pane),cx=cv.getContext('2d'),PAD=96,TAU=6.2832;
+const W={c:null,E:[],E2:[],t0:0,hl:null,raf:0,zoom:false,proj:new Map(),pz:-1,dpr:1};
+function size(){const z=map.getSize(),d=W.dpr=Math.min(2,window.devicePixelRatio||1);cv.width=(z.x+2*PAD)*d;cv.height=(z.y+2*PAD)*d;cv.style.width=(z.x+2*PAD)+'px';cv.style.height=(z.y+2*PAD)+'px'}
+size();
+let CC=null,CT=null;const cols=()=>{const t=document.documentElement.dataset.theme;if(t!==CT||!CC){CT=t;CC={v:css('--wv'),p:css('--wp'),n:css('--wn'),u:css('--wu'),bg:css('--bg'),ink:css('--ink')}}return CC};
+const kick=()=>{if(!W.raf&&W.c)W.raf=requestAnimationFrame(draw)};
+const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3);
+function seed(t){let h=0;const s=t._id||t.n||'';for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
+const geo=(a,b,sd)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,k=sd*Math.min(.2*L,160)/L;return[a,[(a[0]+b[0])/2-dy*k,(a[1]+b[1])/2+dx*k],b]};
+function part(g,G){const a=G[0],c=G[1],b=G[2];cx.moveTo(a[0],a[1]);if(g>=1){cx.quadraticCurveTo(c[0],c[1],b[0],b[1]);return}
+  const q0x=a[0]+(c[0]-a[0])*g,q0y=a[1]+(c[1]-a[1])*g,q1x=c[0]+(b[0]-c[0])*g,q1y=c[1]+(b[1]-c[1])*g;cx.quadraticCurveTo(q0x,q0y,q0x+(q1x-q0x)*g,q0y+(q1y-q0y)*g)}
+const at=(G,u)=>{const a=G[0],c=G[1],b=G[2],v=1-u;return[v*v*a[0]+2*v*u*c[0]+u*u*b[0],v*v*a[1]+2*v*u*c[1]+u*u*b[1]]};
+function stroke(list,w,col,al){if(!list.length||al<=0)return;cx.lineWidth=w;cx.strokeStyle=col;cx.globalAlpha=al;cx.beginPath();for(const e of list)part(e.g,e.G);cx.stroke()}
+function dots(pts,col,al,ring){if(!pts.length)return;cx.globalAlpha=al;cx.fillStyle=col;cx.beginPath();for(const[x,y,r]of pts){cx.moveTo(x+r,y);cx.arc(x,y,r,0,TAU)}cx.fill();if(ring){cx.lineWidth=1.5;cx.strokeStyle=ring;cx.stroke()}}
+function draw(now){
+  W.raf=0;if(!W.c||W.zoom)return;
+  const z=map.getZoom();if(z!==W.pz){W.pz=z;W.proj.clear()}
+  const min=map.containerPointToLayerPoint([-PAD,-PAD]).round(),o=map.getPixelOrigin().add(min);L.DomUtil.setPosition(cv,min);
+  const P=s=>{let p=W.proj.get(s);if(!p){p=map.project([s.la,s.lo],z);W.proj.set(s,p)}return[p.x-o.x,p.y-o.y]};
+  cx.setTransform(W.dpr,0,0,W.dpr,0,0);cx.globalAlpha=1;cx.clearRect(0,0,cv.width,cv.height);
+  if(!W.E.length)return;
+  const C=cols(),rm=RM.matches,el=rm?1e7:now-W.t0,c0=P(W.c),hl=W.hl,fade=ease(el/450),dim=hl?.35:1;
+  cx.lineCap='round';
+  const m2=[];for(const e of W.E2){e.g=ease((el-e.d)/800);if(e.g>0){e.G=geo(P(e.a),P(e.b),e.sd);m2.push(e)}}
+  for(const k of 'pn')stroke(m2.filter(e=>e.rel===k),.8,C[k],.3*fade*dim);
+  for(const k of 'pn')dots(m2.filter(e=>e.rel===k&&e.leaf&&e.g>=1).map(e=>[e.G[2][0],e.G[2][1],1.7]),C[k],.55*fade*dim);
+  for(const e of W.E){e.g=ease((el-e.d)/700);e.G=geo(c0,P(e.s),e.sd)}
+  const vis=W.E.filter(e=>e.g>0),strong=vis.filter(e=>e.w>.8),weak=vis.filter(e=>e.w<=.8);
+  stroke(weak,2.6,C.bg,.35*fade*dim);stroke(strong,4.4,C.bg,.8*fade*dim);
+  for(const k of 'vpnu'){stroke(weak.filter(e=>e.rel===k),.9,C[k],.32*fade*dim);stroke(strong.filter(e=>e.rel===k),1.9,C[k],.92*fade*dim)}
+  const he=hl&&vis.find(e=>e.s===hl);if(he){stroke([he],6.5,C.bg,.9);stroke([he],3.2,C[he.rel],1)}
+  if(!rm){const pul={};for(const e of vis){if(e.g<1)continue;const u0=((el/e.per+e.ph)%1)/.55;if(u0>1)continue;const u=u0*u0*(3-2*u0);(pul[e.rel]=pul[e.rel]||[]).push([at(e.G,e.dir>0?u:1-u),e.w>.8])}
+    for(const k in pul){dots(pul[k].map(([p,s])=>[p[0],p[1],s?6:4.5]),C[k],.22*fade*dim);dots(pul[k].map(([p,s])=>[p[0],p[1],s?2.2:1.6]),C[k],.95*fade*dim)}}
+  for(const k of 'vpnu')dots(vis.filter(e=>e.rel===k&&e.g>=1).map(e=>[e.G[2][0],e.G[2][1],(e.w>.8?3.6:2.6)+(e===he?2:0)]),C[k],fade,C.bg);
+  cx.globalAlpha=fade;cx.lineWidth=2.2;cx.strokeStyle=C.ink;cx.beginPath();cx.arc(c0[0],c0[1],8.5,0,TAU);cx.stroke();
+  if(!rm){const ph=(el%2600)/2600;cx.globalAlpha=(1-ph)*.5*fade;cx.lineWidth=1.6;cx.beginPath();cx.arc(c0[0],c0[1],9+ph*20,0,TAU);cx.stroke();W.raf=requestAnimationFrame(draw)}
+  cx.globalAlpha=1}
+map.on('zoomanim',e=>{if(!W.c)return;W.zoom=true;const sc=map.getZoomScale(e.zoom),p=L.DomUtil.getPosition(cv)||L.point(0,0);
+  L.DomUtil.setTransform(cv,p.add(map.getPixelOrigin()).multiplyBy(sc).subtract(map._getNewPixelOrigin(e.center,e.zoom)),sc)});
+map.on('zoomend',()=>{W.zoom=false;kick()});map.on('move moveend viewreset',kick);map.on('resize',()=>{size();kick()});
+function mesh(s,E){const w=WEB,M=ids(),out=[],pair=new Set(),inE=new Set(E.map(e=>e.s));
+  for(const e of E){if(e.w<.8)continue;const r=w.s[e.s._id];if(!r)continue;const nr=r[2]||[];
+    for(const ref of[...nr.slice(0,3),...(r[1]||[]).flatMap(a=>a.slice(1,3))]){const x=M.get(w.ids[ref]);if(!x||x===s||x===e.s)continue;
+      const k=e.s._id<x._id?e.s._id+' '+x._id:x._id+' '+e.s._id;if(pair.has(k))continue;pair.add(k);
+      out.push({a:e.s,b:x,rel:nr.includes(ref)?'n':'p',d:e.d+520+out.length*9,sd:seed(x)&1?1:-1,leaf:!inE.has(x)});if(out.length>=72)return out}}
+  return out}
+function webShow(s,c){
+  const E=[],seen=new Set([s]),add=(t,rel,w,dir)=>{if(t&&!seen.has(t)){seen.add(t);E.push({s:t,rel,w,dir})}};
+  c.v.slice(0,6).forEach(v=>{if(v.k>=0){add(v.list[v.k-1],'v',1,-1);add(v.list[v.k+1],'v',1,1)}});
+  c.p.forEach(p=>p.list.forEach(t=>add(t,'p',1,1)));c.n.forEach(t=>add(t,'n',.9,1));c.u.forEach(u=>u.list.slice(0,6).forEach(t=>add(t,'u',.9,1)));
+  const rest=new Set();c.v.forEach(v=>v.list.forEach(t=>{if(t&&!seen.has(t))rest.add(t)}));
+  [...rest].sort((a,b)=>dm(s,a)-dm(s,b)).slice(0,24).forEach(t=>add(t,'v',.45,1));
+  E.map((e,i)=>[dm(s,e.s),i]).sort((a,b)=>a[0]-b[0]).forEach(([,i],r)=>{const e=E[i],h=seed(e.s);e.d=60+Math.min(r*24,620);e.sd=h&1?1:-1;e.ph=(h%997)/997;e.per=2300+h%1100});
+  W.c=s;W.hl=null;W.E=E;W.E2=mesh(s,E);W.t0=performance.now();kick()}
+function webClear(){W.c=null;W.E=[];W.E2=[];W.hl=null;if(W.raf)cancelAnimationFrame(W.raf);W.raf=0;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height)}
+// ---- panel hook, Copy link, deep links
+let cur=null;
+function setHash(id){const h=id?'#s-'+id:'';if(location.hash===h)return;try{history.replaceState(history.state,'',location.pathname+location.search+h)}catch(e){}}
+function copyLink(b,id){const url=(/^https?:\/\/(localhost|127\.)/.test(location.href)?location.href.split('#')[0]:'https://claude.ai/artifact/5aMRJb8G31ZAAbAWDmAkN3')+'#s-'+id;
+  const done=()=>{b.textContent='Link copied';setTimeout(()=>{b.textContent='Copy link'},1800)};
+  const manual=()=>{let box=side.querySelector('.wlink');if(!box){box=document.createElement('div');box.className='wlink';box.innerHTML='<div class="m" style="margin-top:8px">Copy this link by hand:</div><input readonly aria-label="Link to this spot">';(b.closest('.links')||b).after(box)}
+    const i=box.querySelector('input');i.value=url;i.focus();i.select()};
+  try{navigator.clipboard.writeText(url).then(done,manual)}catch(e){manual()}}
+function onOpen(s){
+  webClear();ids();cur=s;const id=s._id;if(!id)return;setHash(id);
+  const dir=side.querySelector('a[href*="google.com/maps/dir"]'),row=dir&&dir.closest('.links');
+  const sec=document.createElement('div');sec.className='sec webc';sec.innerHTML='<h3>Connected</h3><div class="m">Loading the web…</div>';
+  if(row&&row.parentNode)row.parentNode.insertBefore(sec,row);else side.appendChild(sec);
+  if(row){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Copy link';b.onclick=()=>copyLink(b,id);row.appendChild(b)}
+  sec.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.classList.contains('cur'))return;const t=ids().get(b.dataset.w);if(t){map.setView([t.la,t.lo],Math.max(map.getZoom(),16));open(t)}});
+  const hov=e=>{const b=e.target.closest&&e.target.closest('[data-w]'),t=b?ids().get(b.dataset.w):null;if(t!==W.hl){W.hl=t;kick()}};
+  sec.addEventListener('mouseover',hov);sec.addEventListener('focusin',hov);sec.addEventListener('mouseleave',()=>{W.hl=null;kick()});
+  loadWeb().then(()=>{if(cur!==s)return;const c=conns(s);if(!c){sec.innerHTML='<h3>Connected</h3><div class="m">No linked spots yet.</div>';return}
+    sec.innerHTML=panelHTML(s,c);webShow(s,c)},()=>{if(cur===s)sec.innerHTML='<h3>Connected</h3><div class="m">The web of connections could not be loaded.</div>'})}
+const open0=window.open;
+window.open=function(s){const r=open0.apply(this,arguments);if(s&&typeof s==='object'&&s.la!=null&&ALL.length){try{onOpen(s)}catch(e){console.error('web',e)}}return r};
+new MutationObserver(()=>{if(cur&&!side.classList.contains('open')){cur=null;webClear();setHash(null)}}).observe(side,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{CT=null;kick()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function fromHash(){const m=/^#s-([0-9a-z]+(?:-\d+)?)$/.exec(location.hash.toLowerCase());if(!m||!ALL.length)return;const s=ids().get(m[1]);
+  if(s&&s!==cur){showable(s);map.setView([s.la,s.lo],Math.max(map.getZoom(),16));open(s)}}
+// Dec 5: a shared spot from a source that is switched off (Spotsesh, Loke, spot.book's map... are off by default) was flown to
+// but never opened. Switch its source on (then, only if still hidden, clear the other filters) so the link always shows the spot.
+function showable(s){try{if(typeof ok!=='function'||ok(s))return;state.src.add(s.k);if(s.posted)state.src.add('c');if(s.k==='i'&&typeof IGX!=='undefined')IGX.delete(s.ac);
+  if(!ok(s)){state.tags.clear();state.flags.clear();state.q='';if('town' in state)state.town=null;const q=document.getElementById('q');if(q)q.value=''}
+  if(typeof controls==='function')controls();if(typeof apply==='function')apply()}catch(e){}}
+addEventListener('hashchange',fromHash);
+let tries=0;(function boot(){if(ALL.length)fromHash();else if(++tries<1500)setTimeout(boot,100)})();
+window.cqWeb={ids,conns,W,loadWeb,id:s=>(ids(),s._id)};
+})();
+</script>
+<!-- ===== Refresh: draw new spots from the exporters' files, client side (server side: scripts/refresh_sources.py) ===== -->
+<style>
+.lab.rf-lab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rf-btn{font:600 12px var(--body);text-transform:none;letter-spacing:0;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.rf-btn:hover{border-color:var(--found)}
+.rf-n{background:var(--found);color:var(--bg);border-radius:999px;padding:0 6px;font-size:11px;font-weight:700}
+#rfs{position:absolute;right:10px;top:10px;bottom:10px;width:min(400px,calc(100% - 20px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:1050;overflow-y:auto;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.45);display:none}
+#rfs.open{display:block}
+#rfs h2{font:700 19px/1.2 var(--display);text-transform:uppercase;margin:0 32px 4px 0}
+#rfs ol{padding-left:18px;margin:4px 0}#rfs li{margin:6px 0;font-size:12.5px}
+#rfs code{font:11.5px ui-monospace,Menlo,monospace;background:color-mix(in srgb,var(--line) 45%,transparent);padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
+#rfs a{color:var(--joe)}
+.rf-drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:16px 12px;text-align:center;margin:12px 0;cursor:pointer;font-size:13px;background:color-mix(in srgb,var(--line) 18%,transparent)}
+.rf-drop.over{border-color:var(--found);background:color-mix(in srgb,var(--found) 14%,transparent)}
+.rf-drop small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+.rf-card{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12.5px;font-variant-numeric:tabular-nums}
+.rf-badge{display:inline-block;background:var(--found);color:var(--bg);font:800 10.5px var(--body);letter-spacing:.5px;text-transform:uppercase;border-radius:4px;padding:1px 6px;vertical-align:3px;margin-left:6px}
+.rf-nl{position:relative;left:7px;top:-19px;font:800 9.5px var(--body);letter-spacing:.4px;background:var(--found);color:var(--bg);border-radius:3px;padding:0 4px;white-space:nowrap}
+.rf-row{padding:6px 0;border-top:1px solid var(--line);cursor:pointer;font-size:13px}
+.rf-row span{color:var(--muted);font-size:12px}
+.rf-panel{margin-top:10px;border-left:3px solid var(--found);padding:2px 0 2px 10px;font-size:13px}
+.rf-panel .it{margin:7px 0 10px}
+@media (max-width:640px){#rfs{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:12px 12px 0 0;max-height:80%;z-index:1250}}
+</style>
+<div id="rfs" role="dialog" aria-label="Refresh spots"></div>
+<script>
+// Refresh: the viewer drops the exporters' files. Spots whose ids are not in known.json go through a port of
+// build_mega.py's MATCHER v3 and are drawn at once with a New badge; they stay per viewer in IndexedDB.
+const RF=(()=>{
+// the covered scope = scripts/region.py in_scope(), read from scope.json + scope_poly.json; switching the profile
+// (midline today, then north_america, then global) changes it everywhere at once
+let RGN=null;
+const ASP=p=>typeof AS==='function'?AS(p):p;
+function loadRegion(){return RGN?Promise.resolve(RGN):Promise.all([fetch(ASP('scope.json')).then(r=>r.ok?r.json():null).catch(()=>null),fetch(ASP('scope_poly.json')).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([sc,g])=>{
+  // the covered scope, exactly as the build applies it: scope.json (profile, label, boxes) + scope_poly.json, the finished
+  // boundary written by scripts/region.py (states/provinces with ~1 km coastal slack, cut at excluded borders)
+  const SC=sc||{profile:'?',boxes:[[36.3,48.6,-81,-59]]};
+  const polys=[];((g&&g.features)||[]).forEach(f=>{const G=f.geometry;if(!G)return;(G.type==='Polygon'?[G.coordinates]:G.coordinates).forEach(p=>{let b=[180,90,-180,-90];p[0].forEach(([x,y])=>{b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]});polys.push({p,b})})});
+  RGN={polys,sc:SC};return RGN})}
+const inPoly=(x,y,rings)=>{let ins=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins};
+const nearEdge=(x,y,rings,e)=>rings.some(r=>{for(let i=1;i<r.length;i++){const [x1,y1]=r[i-1],[x2,y2]=r[i],dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/L)):0,px=x1+t*dx-x,py=y1+t*dy-y;if(px*px+py*py<e*e)return true}return false});
+function inRegion(la,lo){la=+la;lo=+lo;if(!isFinite(la)||!isFinite(lo))return false;const SC=RGN&&RGN.sc;
+  if(SC&&SC.world)return true;
+  if(((SC&&SC.boxes)||[[36.3,48.6,-81,-59]]).some(([a0,a1,b0,b1])=>la>a0&&la<a1&&lo>b0&&lo<b1))return true;
+  return !!RGN&&RGN.polys.some(({p,b})=>lo>=b[0]&&lo<=b[2]&&la>=b[1]&&la<=b[3]&&inPoly(lo,la,p))}
+const inNE=inRegion;
+const km=(a,b,c,d)=>Math.hypot((a-c)*111,(b-d)*85),r6=x=>Math.round(+x*1e6)/1e6,isD=w=>/^\d+$/.test(w);
+const W=s=>new Set(s.split(' ')),MP=o=>new Map(Object.entries(o));
+// ---- port of build_mega.py (tags, nopop, timing) and park_rule.is_nonspot
+const TAGRX=[['Ledge',/ledge|hubba|manny|manual|block|bench|step|philly/i],['Bank',/bank|pyramid|wallride|wall ride|bump|\bhips?\b|wedge|cellar|celly|barrier/i],['Rail',/rail|flat ?bar|angle iron/i],['Cellar door',/cellar|celly/i],['Curb',/curb/i],['Manny pad',/manny|manual|pad/i],['DIY',/\bdiy\b/i],['Transition',/ditch|pool|bowl|pipe|\bqp\b|quarter|tranny|\bdam\b|\bramps?\b/i],['Ditch',/\bditch/i],['Gap/Stairs',/gap|stair|\bset\b|drop/i],['Hill',/\bbomb ?hill|\bdown ?hill\b|\bsteep hill|\bhill ?bomb/i],['Skatepark',/skate ?park/i]];
+const tagsOf=t=>{const r=TAGRX.filter(x=>x[1].test(t||'')).map(x=>x[0]);return r.length?r:['Other']};
+const nopop=t=>{t=(t||'').toLowerCase();return /bank|curb|manny|manual|pad|cellar|celly|slappy|ride[- ]?on|roll[- ]?in|wallride|wall ride|ditch|pool|bowl|quarter|\bqp\b|transition|tranny|bump|hip|wave|hump|flat ?ground|flatland|pyramid|wedge|out ?ledge|pop[- ]?out|down ?ledge|downhill/.test(t)&&!/stair|\bset\b|gap|hubba|handrail|down ?rail|drop|block|tall|kink|over\b|up ?ledge|ollie up|ollie-up/.test(t)?1:0};
+const TIM=[['Weekends',/weekend|sunday|saturday/i],['After hours',/after hours|after \d|at night|nighttime|evening/i],['School',/school|elementary|middle|high school|academy|university|college/i],['Business',/at a business|business|bank\b.*hours|office|store/i],['Security',/security|guard|kick(ed)? out|cops|police|campus pd/i]];
+const timing=t=>TIM.filter(x=>x[1].test(t||'')).map(x=>x[0]);
+const EXT_PARK=/skate ?park|skateboard ?park|skate ?plaza|skateplaza|pump ?track|skate ?shop|skateshop|skateboard shop|skate store|board ?shop|house of vans/i;
+const EXT_KEEP=/\bdiy\b|\bfdr\b|\bbqe\b|under the k\b|\bk[- ]?bridge\b|kosciuszko|\bmayo\b|abandon|ruin|\b70s\b|not a skate ?park/i;
+const nonspot=(...t)=>{const s=t.map(x=>x||'').join(' ');return EXT_PARK.test(s)&&!EXT_KEEP.test(s)};
+const normType=t=>{if(!t)return '';const parts=[],seen=new Set();for(const p of String(t).split('-'))for(const tok of p.match(/Skatepark|Ledges|Rail|Stairs\/Gap|Bank|Tranny|Bump|Manual|Other/g)||[])if(!seen.has(tok)){seen.add(tok);parts.push(tok)}return parts.join('-')};
+// ---- MATCHER v3 vocabulary
+const STOPW=W('the a an and of at on in by to with for from near behind next across under over into onto off out up down via w spot spots misc area thing things stuff little nice good sick dope fun chill super really very lot lots some other another more most around front back side top bottom inside outside');
+const GEOW=W('harlem chelsea soho tribeca noho nolita dumbo bushwick williamsburg greenpoint astoria flushing ridgewood gowanus bedstuy flatbush canarsie brownsville chinatown inwood yorkville sunnyside woodside bayside maspeth elmhurst bensonhurst midwood greenwich murray crown heights ny nj ma ct pa ri nh vt me md dc va de usa us united states state new york jersey city borough county township twp town village brooklyn queens bronx manhattan staten island long nyc bk philadelphia philly boston north south east west upper lower downtown uptown midtown');
+const PLACET=W('basketball tennis handball baseball football soccer volleyball hockey court courts park plaza playground station school elementary middle high hs ms ps jhs ihs college university campus center hall library church temple synagogue mosque cathedral chapel court courthouse field beach pier bridge mall market building office hospital museum academy institute stadium arena garage lot parking store shop deli bodega house projects apartment tower square street st avenue ave road rd boulevard blvd drive dr lane ln way place pl parkway pkwy highway hwy expressway expy turnpike tpke route rte train subway lirr path terminal depot yard memorial monument cemetery garden post hotel motel restaurant gym theater theatre');
+const ATTRW=W('stopped skatestopped knobbed capped rip demolished closed bust busted potential water grass median sculpture underpass overpass window alley line ride screen color colour circle triangle river bay ferry dog district national american common senior twin world ghetto tech season reality virtual planet courtyard corner entrance exit loading dock handicap red blue black white yellow green orange purple pink gray grey brown silver gold tan brick granite marble metal steel iron wood wooden concrete cement cemented formed stone rock slate tile long short tall low high mini small big huge tiny wide narrow skinny double triple single quad round curved kinked kink inclined incline slanted angled mellow steep perfect smooth rough crusty crust sketchy new old abandoned gone tight covered flat slick waxed wax hidden secret');
+const FEATT=W('outledge downledge upledge popout wallie wally ledge hubba manny pad curb bank rail flatbar bar gap stair block bench wall wallride bump hip wedge pyramid ditch pool bowl pipe quarter tranny transition ramp kicker cellar door barrier hill drop pole jam hydrant planter fountain seat table wave hump rollin bollard sign dumpster spine rainbow box euro slappy downhill diy guardrail fence');
+const NUMW=MP({one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10',eleven:'11',twelve:'12',thirteen:'13',fourteen:'14',fifteen:'15',sixteen:'16',seventeen:'17',eighteen:'18',twenty:'20'});
+const SYN=MP({peir:'pier',sloppy:'slappy',hump:'bump',bourough:'borough',humps:'bump',bridgespot:'bridge',set:'stair',step:'stair',stairset:'stair',staircase:'stair',manual:'manny',qp:'quarter',quarterpipe:'quarter',celly:'cellar',handrail:'rail',downrail:'rail',outrail:'rail',flatrail:'flatbar',flatbars:'flatbar',bleacher:'seat',centre:'center',univ:'university','flat bar':'flatbar','wall ride':'wallride'});
+const KEEPS=W('bus gas plus campus us its this was has is as yes lens atlas chaos canvas status texas paris jones');
+const FAM={Ledge:'L','Manny pad':'L',Curb:'L',Bank:'B','Cellar door':'B',Transition:'B',Ditch:'B',Rail:'R','Gap/Stairs':'G',Hill:'H'};
+const CITERX={j:/\bjoe'?s\b|joesskatespots|joe ?s ?skate/i,g:/nj ?grind/i,k:/sk8 ?spots?/i,l:/\bloke\b/i,s:/skate ?seeker/i,x:/spot ?sesh/i,f:/find ?skate ?spots/i,w:/four ?wheels ?rolling|fourwheelsrolling/i,q:/quarter ?snacks/i,r:/shred ?spots/i};
+const CITE_R={g:.25,k:.12,j:.2},MULT={j:2,i:2.5},PRIO={q:0,f:1,s:2,w:3,r:4,g:5,l:6,j:7,x:8,k:9,i:10};
+const norm=w=>{w=NUMW.get(w)||w;if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss')&&!KEEPS.has(w)&&!isD(w))w=w.slice(0,-1);return SYN.get(w)||w};
+for(const S of [STOPW,GEOW,PLACET,ATTRW,FEATT])for(const w of [...S])S.add(norm(w));
+const STATUS=/\((?:possibly |now |maybe |probably |partly |partially )?(?:gone|rip|r\.i\.p\.?|demolished|destroyed|closed|skate ?stopped|knobbed|capped|removed|busted?|kicked out|fenced|\d{4}|[^)]*location)\)/gi;
+const clean=n=>((n||'').split(/\s+·\s+/)[0].replace(STATUS,' ').replace(/\[[^\]]*\]/g,' ').replace(/[()]/g,' ').replace(/#\s*\d+\b/g,' ').replace(/(\d)\.(?=[a-z])/gi,'$1 ').replace(/\b(flat|wall|hand|down|out) (bars?|rides?|rails?)\b/gi,'$1$2').replace(/[&+/,:;|_\-–—!?"*]/g,' ')).replace(/\s+/g,' ').trim();
+const toks=s=>((s||'').toLowerCase().replace(/['’]/g,'').replace(/\./g,' ').replace(/\b\d+x\b|\bx\d+\b/g,' ').replace(/(\d)(?!(?:st|nd|rd|th)\b)([a-z])/g,'$1 $2').replace(/([a-z])(\d)/g,'$1 $2').match(/[a-z0-9]+/g)||[]).filter(t=>t.length>=2||isD(t));
+const street=a=>{for(const p of (a||'').split(',')){const m=p.match(/^\s*([\d-]*)\s*([A-Za-z][A-Za-z .]+?)\s*$/);if(m&&/\b(St|Ave|Rd|Blvd|Plaza|Pl|Dr|Ln|Way|Pkwy|Hwy|Expy|Ct|Sq|Turnpike|Tpke)\b/.test(m[2]))return [m[1],m[2].toLowerCase().trim()]}return null};
+const addrConflict=(a,b)=>{const x=street(a),y=street(b);if(!x||!y)return false;if(x[1]!==y[1])return true;return !!(x[0]&&y[0]&&x[0]!==y[0])};
+const townWords=(...ss)=>{const o=new Set();for(const s of ss)for(const p of String(s||'').split(',')){if(street(p))continue;for(const w of toks(p))if(!isD(w))o.add(norm(w))}return o};
+const lev1=(a,b)=>{if(a===b)return true;let la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;if(la===lb){const d=[];for(let i=0;i<la;i++)if(a[i]!==b[i])d.push(i);return d.length===1||(d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]])}if(la>lb){[a,b]=[b,a];la=lb}let i=0;while(i<la&&a[i]===b[i])i++;return a.slice(i)===b.slice(i+1)};
+const has=(x,S)=>S.has(x)||(x.length>=4&&!isD(x)&&[...S].some(y=>y.length>=4&&!isD(y)&&lev1(x,y)));
+const shared=(a,b)=>new Set([...a].filter(x=>has(x,b))),inter=(a,b)=>[...a].some(x=>b.has(x));
+const contained=(a,b,need=2)=>{if(!a.size||!b.size)return false;const [s,l]=a.size<=b.size?[a,b]:[b,a];return s.size>=need&&[...s].every(x=>has(x,l))};
+const placename=(A,B)=>{const [s,l]=A.ct.size<=B.ct.size?[A,B]:[B,A];if(s.ct.size<2||!inter(s.ct,PLACET)||!s.dt.size)return false;if([...s.ct].some(x=>!PLACET.has(x)&&!s.dt.has(x)))return false;if(![...s.ct].every(x=>has(x,l.ct)))return false;const ex=[...l.ct].filter(x=>!has(x,s.ct));return !(ex.some(x=>PLACET.has(x))&&ex.some(x=>l.dt.has(x)))};
+let CW=new Set(),RAREF=new Set(),HAND=[],SPLIT=[],OUNI=[];
+function prep1(I){const cn=clean(I.n),tw=I.tw||new Set();const raw=toks(cn).map(norm).filter(w=>w&&!STOPW.has(w));
+  I.ft=new Set(raw.filter(w=>!GEOW.has(w)));I.ct=new Set([...I.ft].filter(w=>!tw.has(w)));I.idn=[...I.ft].sort().join(' ');
+  I.an=/^\s*\d+[a-z]?\s+\w+.*\b(st|street|ave|avenue|rd|road|blvd|pl|place|ln|lane|dr|drive|way|pkwy|plaza)\b/i.test(cn);
+  I.cnt=new Set([...I.ct].filter(w=>isD(w)&&w.length<=2));
+  let rest=(cn.toLowerCase().match(/[a-z0-9']+/g)||[]).filter(w=>!tw.has(norm(w.replace(/'/g,'')))).join(' ');const vx=I.vx||'';
+  rest=rest.replace(/\bphilly ?steps?\b/g,'philly ledge').replace(/\bsteps\b/g,'stairs');
+  let vf=new Set(tagsOf(rest).filter(t=>FAM[t]).map(t=>FAM[t]));if(!vf.size)vf=new Set(tagsOf(vx).filter(t=>FAM[t]).map(t=>FAM[t]));
+  if(/\bhills?\s*$/.test(rest)||/down ?hill|hill ?bomb|bomb ?hill/i.test(vx))vf.add('H');I.vf=vf;return I}
+function prep2(I){I.dt=new Set([...I.ct].filter(w=>(isD(w)&&w.length>=3)||(!isD(w)&&w.length>=3&&!PLACET.has(w)&&!ATTRW.has(w)&&!FEATT.has(w)&&!CW.has(w))));I.rf=new Set([...I.ct].filter(w=>RAREF.has(w)));return I}
+const mult=(A,B)=>Math.max(MULT[A.k]||1,MULT[B.k]||1),RG=v=>v.has('R')||v.has('G');
+const pairIn=(L,na,nb)=>{na=(na||'').toLowerCase();nb=(nb||'').toLowerCase();return L.some(([a,b])=>{a=a.toLowerCase();b=b.toLowerCase();return (na.includes(a)&&nb.includes(b))||(na.includes(b)&&nb.includes(a))})};
+function veto(A,B,d){if(d==null)d=km(A.la,A.lo,B.la,B.lo);if(d>=.02*mult(A,B)&&A.vf.size&&B.vf.size&&!inter(A.vf,B.vf)&&!(RG(A.vf)&&RG(B.vf)))return 'veto:features';if(A.cnt.size&&B.cnt.size&&!inter(A.cnt,B.cnt))return 'veto:count';return null}
+function mscore(A,B){const d=km(A.la,A.lo,B.la,B.lo);if(pairIn(SPLIT,A.n,B.n))return [0,'split',d];const mu=mult(A,B);
+  const pin=A.k==='m'?A:B.k==='m'?B:null,it=pin===A?B:A,cite=!!(pin&&pin.cite&&pin.cite.has(it.k)),sd=shared(A.dt,B.dt);
+  const cr=cite?(!sd.size?(CITE_R[it.k]||.12):Math.max(.25,CITE_R[it.k]||.12)):0;
+  if(d>=Math.max(.25*mu,cr))return [0,'far',d];const v=veto(A,B,d);if(v)return [0,v,d];
+  if(A.idn&&A.idn===B.idn){if(A.ft.size>=2&&d<.2*mu)return [70,'same name',d];if(d<.08*mu)return [65,'same name',d]}
+  if(sd.size&&d<.08*mu)return [85,'name: '+[...sd].sort().join(' '),d];
+  if(d<.06*mu&&(contained(A.ct,B.ct)||(contained(A.ft,B.ft)&&[...A.ft].some(x=>B.ft.has(x)&&!PLACET.has(x)&&!GEOW.has(x)))))return [72,'name contained',d];
+  if(sd.size&&placename(A,B))return [68,'same named place',d];
+  if(cite&&d<cr)return [66,'your note cites it',d];
+  if(A.k!=='j'&&B.k!=='j'&&addrConflict(A.a,B.a))return [0,'veto:address',d];
+  const rare=[...A.rf].filter(x=>B.rf.has(x));if(rare.length&&d<(mu>1?.12*mu:.06))return [62,'uncommon feature: '+rare.sort().join(' '),d];
+  const sh=shared(A.ct,B.ct);if(sh.size>=2&&inter(sh,FEATT)&&sh.size>=.5*Math.min(A.ct.size,B.ct.size)&&d<.035*mu)return [55,'shared features: '+[...sh].sort().join(' '),d];
+  if(d<.022*mu)return [38,'same point',d];return [0,'none',d]}
+function fits(I,M){const [s,why,d]=mscore(I,M);if(why==='far'&&I.dt.size&&I.idn===M.idn&&d<.5)return true;return s>0||!(why.startsWith('veto')||why==='split'||why==='far')}
+// ---- the map as it stands (built once, from data.json only)
+let IX=null;
+const srcOf=e=>e.k==='i'&&e.ac?'i:'+e.ac:e.k;
+function index(){if(IX)return IX;const P=[],grid=new Map(),O=[],og=new Map(),pinBy=new Map(),citeX=new Map(),base=ALL.filter(s=>!s._rf);
+  const push=(m,k,v)=>(m.get(k)||m.set(k,[]).get(k)).push(v);
+  base.forEach(s=>{if(s.k!=='m')return;const nt=[s.no||'',...(s.nt||[]),...(s.ln||[])].join(' '),i=s.n.indexOf(' · ');
+    const I={k:'m',src:'m',n:s.n,a:s.a||'',la:s.la,lo:s.lo,vx:'',s,j:P.length,cite:new Set(Object.keys(CITERX).filter(k=>CITERX[k].test(nt))),tw:townWords(s.tw,i>=0?s.n.slice(i+3):'',s.li)};
+    P.push(I);push(grid,Math.round(s.la*100)+','+Math.round(s.lo*100),I.j);pinBy.set(s.n.toLowerCase(),I);for(const m of nt.matchAll(/spotsesh\.com\/s\/(\d+)/g))citeX.set(m[1],I)});
+  const nearPin=(la,lo,r=3.5)=>{let b=null;const y=Math.round(la*100),x=Math.round(lo*100);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)for(const j of grid.get((y+dy)+','+(x+dx))||[]){const d=km(la,lo,P[j].la,P[j].lo);if(d<r&&(!b||d<b[0]))b=[d,j]}return b?P[b[1]]:null};
+  const ent=(e,host)=>{const np=host||nearPin(e.la,e.lo);return {k:e.k,src:srcOf(e),n:e.n||'',a:e.a||'',la:e.la,lo:e.lo,vx:e.ty||'',tw:new Set([...townWords(e.a),...(np?np.tw:[])])}};
+  const hand=(M,pinName)=>HAND.some(h=>h[0]===M.k&&h[1].toLowerCase()===M.n.toLowerCase()&&(!pinName||h[2].toLowerCase()===pinName.toLowerCase()));
+  P.forEach(I=>{I.mem=(I.s.also||[]).filter(e=>e.la!=null).map(e=>ent(e,I));I.plat=new Set((I.s.also||[]).map(srcOf))});
+  base.forEach(s=>{if(s.k==='m')return;const R=ent(s);R.s=s;R.mem=[R,...(s.also||[]).filter(e=>e.la!=null).map(e=>ent(e))];R.plat=new Set(R.mem.map(x=>x.src));O.push(R);push(og,Math.floor(s.la*200)+','+Math.floor(s.lo*200),R)});
+  const items=[...P,...P.flatMap(I=>I.mem),...O.flatMap(R=>R.mem)];items.forEach(prep1);
+  const DF=new Map();items.forEach(I=>I.ct.forEach(w=>DF.set(w,(DF.get(w)||0)+1)));const NN=items.length;
+  CW=new Set([...DF].filter(([w,c])=>c>Math.max(150,.006*NN)&&!isD(w)).map(x=>x[0]));RAREF=new Set([...FEATT].filter(w=>(DF.get(w)||0)<.012*NN));items.forEach(prep2);
+  P.forEach(I=>I.mem.forEach(M=>{M.hand=hand(M,I.n);M.strong=M.hand||mscore(M,I)[0]>=72}));
+  return IX={P,grid,O,og,pinBy,citeX,nearPin,base,NN}}
+const IXc=()=>index().citeX;
+const handKnown=(k,n)=>HAND.some(h=>h[0]===k&&h[1].toLowerCase()===n.toLowerCase()&&((index().pinBy.get(h[2].toLowerCase())||{}).plat||new Set()).has(k));
+// ---- placing new entries: your pins first (best evidence first), then off-map spots, then new pins
+function place(list){const X=index(),P=X.P,res={pin:new Map(),off:new Map(),newp:[],queue:[],why:new Map()};
+  const push=(m,k,v)=>(m.get(k)||m.set(k,[]).get(k)).push(v);
+  const Is=list.filter(e=>e.src!=='i').map(e=>{const np=X.nearPin(e.la,e.lo);return prep2(prep1({k:e.src,src:e.src,n:e.n,a:e.a||'',la:e.la,lo:e.lo,vx:e.ty||'',e,tw:new Set([...townWords(e.a),...(np?np.tw:[])])}))});
+  const ASG=new Map(),MEM=new Map(),PLAT=new Map();
+  const plat=j=>PLAT.get(j)||PLAT.set(j,new Set(P[j].plat)).get(j),mem=j=>MEM.get(j)||MEM.set(j,[...P[j].mem]).get(j);
+  const take=(i,j,why,sc)=>{const I=Is[i];ASG.set(i,j);mem(j).push(I);plat(j).add(I.src);I.strong=sc>=72;I.hand=sc>=999;res.why.set(I.e,why)};
+  Is.forEach((I,i)=>{let J=null,why='';const h=HAND.find(x=>x[0]===I.k&&x[1].toLowerCase()===I.n.trim().toLowerCase());if(h){J=X.pinBy.get(h[2].toLowerCase());why='you linked it'}
+    if(!J&&I.k==='x'&&X.citeX.has(I.e.id)){J=X.citeX.get(I.e.id);why='your note links this Spotsesh page'}if(J&&!plat(J.j).has(I.src))take(i,J.j,why,999)});
+  const near=I=>{const o=[],y=Math.round(I.la*100),x=Math.round(I.lo*100);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)o.push(...(X.grid.get((y+dy)+','+(x+dx))||[]));return o};
+  const srt=a=>a.sort((x,y)=>x[0]-y[0]||x[1]-y[1]||x[2]-y[2]||x[3]-y[3]);
+  const assign=cs=>{let n=0;for(const [ns,d,i,j,why] of srt(cs)){if(ASG.has(i))continue;const I=Is[i];if(plat(j).has(I.src))continue;if(!mem(j).every(M=>M.hand||fits(I,M)))continue;take(i,j,why+' · '+Math.round(d*1000)+' m',-ns);n++}return n};
+  const C=[];Is.forEach((I,i)=>{if(ASG.has(i))return;const cs=[],n100=[];
+    for(const j of near(I)){const J=P[j],[s,why,d]=mscore(I,J),mu=mult(I,J);if(d<.1*mu)n100.push(j);
+      if(s>0)cs.push([s,d,j,why]);else if(why==='none'&&d<.045*mu&&((I.vf.size&&(inter(I.vf,J.vf)||(RG(I.vf)&&RG(J.vf))))||J.an))cs.push([45,d,j,'same feature, close, only pin around'])}
+    const c2=cs.filter(c=>c[0]!==45||n100.length===1);if(c2.length){const top=Math.max(...c2.map(c=>c[0]));c2.filter(c=>c[0]>=top-15).forEach(c=>C.push([-c[0],c[1],i,c[2],c[3]]))}});
+  assign(C);
+  for(let r=0;r<3;r++){const C2=[];Is.forEach((I,i)=>{if(ASG.has(i))return;const cs=[];
+      for(const j of near(I)){const J=P[j],ms=mem(j);if(!ms.length||plat(j).has(I.src))continue;const dp=km(I.la,I.lo,J.la,J.lo);
+        if(dp>=.1*mult(I,J)||mscore(I,J)[1].startsWith('veto'))continue;let b=null;for(const M of ms.filter(M=>M.strong)){const q=mscore(I,M);if(!b||q[0]>b[0])b=[...q,M.k]}
+        if(b&&b[0]>=72)cs.push([b[0],dp,j,b[1]+' (via '+lab(b[3])+' entry)'])}
+      if(cs.length){const top=Math.max(...cs.map(c=>c[0]));cs.filter(c=>c[0]>=top-15).forEach(c=>C2.push([-c[0],c[1],i,c[2],c[3]]))}});
+    if(!assign(C2))break}
+  ASG.forEach((j,i)=>push(res.pin,P[j].s,Is[i].e));
+  // leftovers: join an existing off-map spot or each other (one entry per source; nobody on a spot may conflict)
+  const left=Is.filter((I,i)=>!ASG.has(i)),par=left.map((_,i)=>i),grp=left.map(I=>({m:[I],o:null,why:''}));
+  const find=a=>{while(par[a]!==a){par[a]=par[par[a]];a=par[a]}return a};
+  const pair=(A,B)=>{const d=km(A.la,A.lo,B.la,B.lo);if(d<.6&&pairIn(OUNI,A.n,B.n))return [500,'you confirmed',d];if(d>=.25*mult(A,B))return [0,'far',d];return mscore(A,B)};
+  const ofits=(x,y)=>{const [s,why,d]=pair(x,y);if(s>0)return true;if(why.startsWith('veto')||why==='split'||why==='far')return false;return d<.06*mult(x,y)};
+  const E=[];left.forEach((A,a)=>{left.forEach((B,b)=>{if(b<=a||B.src===A.src)return;const q=pair(A,B);if(q[0]>0)E.push([-q[0],q[2],a,b,q[1]])});
+    const y=Math.floor(A.la*200),x=Math.floor(A.lo*200);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)for(const R of X.og.get((y+dy)+','+(x+dx))||[]){if(R.plat.has(A.src))continue;let b=null;for(const M of R.mem){const q=pair(A,M);if(q[0]>0&&(!b||q[0]>b[0]))b=q}if(b)E.push([-b[0],b[2],a,R,b[1]])}});
+  E.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);
+  const all=g=>[...g.m,...(g.o?g.o.mem:[])],srcs=g=>[...g.m.map(x=>x.src),...(g.o?[...g.o.plat]:[])];
+  for(const [ns,d,a,b,why] of E){const ra=find(a),ga=grp[ra];
+    if(typeof b==='number'){const rb=find(b),gb=grp[rb];if(ra===rb||(ga.o&&gb.o))continue;const ss=[...srcs(ga),...srcs(gb)];if(new Set(ss).size!==ss.length)continue;
+      if(!all(ga).every(x=>all(gb).every(y=>ofits(x,y))))continue;par[rb]=ra;grp[ra]={m:[...ga.m,...gb.m],o:ga.o||gb.o,why:ga.why||gb.why||why}}
+    else{if(ga.o)continue;const ss=ga.m.map(x=>x.src);if(ss.some(s=>b.plat.has(s)))continue;if(!ga.m.every(x=>b.mem.every(y=>ofits(x,y))))continue;ga.o=b;ga.why=why}}
+  new Set(left.map((_,i)=>find(i))).forEach(r=>{const g=grp[r];if(g.o)g.m.forEach(I=>{push(res.off,g.o.s,I.e);res.why.set(I.e,'same spot as the '+lab(g.o.k)+' entry: '+g.why)});
+    else{res.newp.push(g.m.map(I=>I.e));if(g.m.length>1)g.m.forEach(I=>res.why.set(I.e,'same spot on '+g.m.map(x=>lab(x.k)).join(' + ')))}});
+  // Instagram posts have no coordinates here (Claude geocodes them at the rebuild): attach only when the
+  // caption's street (and the location tag's town) match exactly one spot on the map
+  const ig=list.filter(e=>e.src==='i');if(ig.length){if(!X.tok){X.tok=new Map();X.base.forEach(s=>new Set(toks(s.n+' '+(s.a||'')).map(norm)).forEach(w=>push(X.tok,w,s)))}
+    const used=new Set();ig.forEach(e=>{const q=why=>{res.queue.push(e);res.why.set(e,why)};
+      const st=toks(e.street).map(norm).filter(w=>w.length>=3&&!isD(w)&&!PLACET.has(w)&&!GEOW.has(w)&&!STOPW.has(w));if(!st.length)return q(e.street?'street too generic to place':'no street in the caption, only a town');
+      const town=(e.town||'').toLowerCase();let hits=(X.tok.get(st[0])||[]).filter(s=>st.every(w=>X.tok.has(w)&&X.tok.get(w).includes(s))&&(!town||((s.tw||'')+' '+(s.a||'')+' '+(s.li||'')).toLowerCase().includes(town)));
+      hits=[...new Set(hits)];if(hits.length>1){const mine=hits.filter(s=>s.k==='m');if(mine.length===1)hits=mine}
+      if(!hits.length)return q('no spot on that street yet: needs a street-level geocode');if(hits.length>1)return q(hits.length+' spots on that street: needs a street-level geocode');
+      const s=hits[0],key=s.n+'|'+s.la+'|'+e.ac;if(used.has(key)||(s.also||[]).some(a=>a.k==='i'&&a.ac===e.ac))return q('that spot already has a post from @'+e.acct);
+      used.add(key);push(s.k==='m'?res.pin:res.off,s,e);res.why.set(e,'street and town match')})}
+  return res}
+// ---- reading the exporters' files
+const AC=MP({triskatearea:'tsa',njspotenthusiasts:'nse',newjersey_folklore:'njf',new__jersey__skatespots:'njss',spotsearch_eastcoast:'sec',spotcheck_dmv:'dmv',spot_hunts:'shu'});
+const STATES=MP({'connecticut':'CT','new jersey':'NJ','new york':'NY','massachusetts':'MA','rhode island':'RI','pennsylvania':'PA','maryland':'MD','delaware':'DE','virginia':'VA','district of columbia':'DC','washington, d.c.':'DC','vermont':'VT','new hampshire':'NH','maine':'ME'});
+const SKIP=/\b(crewneck|hoodie|t-?shirt|tee[s]?\b|sticker pack|merch|big cartel|restock|giveaway|sold out|pre-?order|video spotlight|spotlight|top\s*(?:5|10|five|ten)\b|photographer[s]? of|filmer[s]? of|skate ?park\b(?!.*\bdiy\b))/i;
+const strip=s=>s.replace(/^[ \-–:|·]+|[ \-–:|·]+$/g,'');
+const streetOf=cap=>{const ls=(cap||'').split('\n').map(l=>l.trim()).filter(Boolean);for(let k=0;k<ls.length;k++)if(ls[k].includes('📍')){const s=strip(ls[k].replace(/📍/g,'').trim());if(s)return s;if(k>0)return strip(ls[k-1])}return ''};
+const townState=loc=>{const name=(loc&&loc.name)||'';let p=name.split(',').map(x=>x.trim()),st=null;const last=p[p.length-1]||'';
+  if(STATES.has(last.toLowerCase())){st=STATES.get(last.toLowerCase());p=p.slice(0,-1)}else if(/^[A-Z]{2}$/.test(last)){st=last;p=p.slice(0,-1)}
+  return [p.length&&!STATES.has((p[0]||'').toLowerCase())?p[0]:'',st,name]};
+const nameOf=(cap,street,town)=>{const first=strip(((cap||'').trim().split(/[\n.!?]/)[0]||'').trim().replace(/@\S+/g,'').trim());return (street||first.slice(0,70)||'Instagram spot')+(town?' · '+town:'')};
+const cleanC=c=>{const u=c.user||'';let t=(c.text||'').trim();if(u&&t.startsWith(u))t=t.slice(u.length);t=t.trim().replace(/\n?\s*\d+[wdhmy](?:\s*\d+ likes?)?\s*Reply\s*$/,'').replace(/\n?\s*Reply\s*$/,'').trim();return t&&t!==u?{user:u,text:t}:null};
+const shredFS=r=>{let c=r.coordinates||{};if(c.latitude!=null&&c.lat==null)c={lat:c.latitude,lng:c.longitude};return {id:r.spotId||r.__id,name:r.spotName||'(unnamed)',spotType:r.spotType||'',lat:c.lat,lng:c.lng,location:r.location||'',bustRisk:r.bustRisk||'',obstacle:r.obstacle||[],feature:r.feature||[],stairSet:r.stairSet||[],description:r.description||'',hours:r.hours||{},username:r.username||'',date:r.date||''}};
+const shredRec=s=>{const obs=(s.obstacle||[]).filter(Boolean),stairs=(s.stairSet||[]).filter(Boolean).map(String),bits=[],h=s.hours;
+  if(s.description)bits.push(String(s.description).trim());if(obs.length)bits.push('Obstacles: '+obs.join(', '));if(stairs.length)bits.push('Stair sets: '+stairs.join(', '));if(s.bustRisk)bits.push('Bust risk: '+s.bustRisk);
+  const fe=(s.feature||[]).filter(Boolean);if(fe.length)bits.push(fe.join(', '));
+  if(h){const hs=new Set(['mon','tue','wed','thu','fri','sat','sun'].filter(d=>h[d]).map(d=>(h[d].opens||'')+'–'+(h[d].closed||'')));if(hs.size===1)bits.push('Hours '+[...hs][0])}
+  if(s.username)bits.push('Added by '+s.username+(s.date?` (${String(s.date).slice(0,4)})`:''));const sk=s.spotType==='skatepark';
+  return {ty:(sk?'Skatepark':'')+(sk&&obs.length?' ':'')+obs.join(', '),d:bits.join(' · ')}};
+const FMT={k:'Sk8Spots export',kraw:'Sk8Spots database dump',x:'Spotsesh export',r:'ShredSpots spots.json',rraw:'ShredSpots Firestore dump',i:'Instagram trawl',gen:'spots file (any app)'};
+// ---- any other app or map (future sources): GeoJSON / CSV / JSON with a name + lat/lon per spot (description, photos,
+// url, source optional). A known app name maps to its existing source; anything else becomes its own source key.
+const PALC=['#2a9d8f','#e76f51','#8d6cab','#c9a227','#3a86ff','#d1495b','#6a994e','#bc6c25','#577590','#b5179e'];
+function regSrc(k,label,c){if(!k||SRC[k])return false;let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;SRC[k]={label:label||k,c:c||PALC[h%PALC.length]};SRC[k].c0=SRC[k].c;return true}
+const ALIAS={f:'findskatespots fss',l:'loke',s:'skateseeker',g:'njgrind',w:'fourwheelsrolling fwr',q:'quartersnacks',j:'joes joe joesskatespots',k:'sk8spots',x:'spotsesh',r:'shredspots'};
+function keyFor(label){const l=label.toLowerCase().replace(/[^a-z0-9]/g,'');for(const [k,v] of Object.entries(ALIAS))if(v.split(' ').includes(l)||(SRC[k]&&SRC[k].label.toLowerCase().replace(/[^a-z0-9]/g,'')===l))return k;
+  for(const [k,v] of Object.entries((KN&&KN.gen)||{}))if(v.label.toLowerCase().replace(/[^a-z0-9]/g,'')===l)return k;
+  const k='u_'+(label.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,24)||'source');regSrc(k,label);return k}
+function csvRows(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}else f+=c}
+  row.push(f);if(row.some(x=>x!==''))rows.push(row);const h=(rows.shift()||[]).map(x=>x.trim());return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}
+function genRows(j){let rows=Array.isArray(j)?j:j&&j.type==='FeatureCollection'?(j.features||[]).filter(f=>f.geometry&&f.geometry.type==='Point').map(f=>({...(f.properties||{}),_lon:f.geometry.coordinates[0],_lat:f.geometry.coordinates[1]})):j&&(j.spots||j.items||Object.values(j));
+  return (rows||[]).filter(r=>r&&typeof r==='object').map(r=>{const m={};for(const k in r)m[k.toLowerCase().replace(/[^a-z]/g,'')]=r[k];const g=(...ks)=>{for(const k of ks)if(m[k]!=null&&m[k]!=='')return m[k];return null};
+    const n=g('name','title','spot','spotname','n'),la=+g('lat','latitude','la','y'),lo=+g('lon','lng','long','longitude','lo','x');let ph=g('photos','images','imgs','photourls','imageurls','image','photo')||[];if(typeof ph==='string')ph=ph.match(/https?:\/\/[^\s|;,]+/g)||[];
+    return {id:String(g('id','uid','spotid','key')??(n+'|'+la.toFixed(5)+'|'+lo.toFixed(5))),n:String(n||'Unnamed spot').trim(),la,lo,d:String(g('description','desc','d','notes','note')||''),u:String(g('url','link','href','u','website')||''),ty:String(g('type','category','spottype','kind')||''),src:String(g('source','platform','app','site')||''),nph:ph.length}})}
+let KG=null;
+function knownGen(k,r){const S=KN&&KN[k],u=r.u||'';if(S&&(S.has(r.id)||(u&&(S.has(u)||S.has(u.split('/spots/').pop().replace(/\/$/,''))))))return true;
+  if(!KG){KG=new Map();ALL.forEach(s=>{if(!s._rf)[s,...(s.also||[])].forEach(e=>{if(e.la!=null)(KG.get(e.k)||KG.set(e.k,[]).get(e.k)).push([clean(e.n).toLowerCase(),e.la,e.lo])})})}
+  const nn=clean(r.n).toLowerCase();return (KG.get(k)||[]).some(([n,la,lo])=>n===nn&&km(la,lo,r.la,r.lo)<.06)}   // same app, same name, within 60 m: ids differ between exports
+function parseGen(rows,fname){const label=(GENNAME.trim()||(rows.find(r=>r.src)||{}).src||fname.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')).trim(),key=keyFor(label);
+  const P={fmt:'gen',src:key,label,total:0,region:0,known:0,park:0,hidden:0,nocoord:0,skip:0,list:[]};
+  for(const r of rows){P.total++;if(!isFinite(r.la)||!isFinite(r.lo)||(!r.la&&!r.lo)){P.nocoord++;continue}if(!inRegion(r.la,r.lo))continue;P.region++;
+    if(nonspot(r.n,r.ty)){P.park++;continue}if(knownGen(key,r)){P.known++;continue}
+    P.list.push({src:key,lab:SRC[key]?SRC[key].label:label,id:r.id,n:r.n,la:r6(r.la),lo:r6(r.lo),a:'',ty:r.ty,d:r.d.slice(0,300),u:r.u})}
+  return P}
+let GENNAME='';
+function detect(j){const first=a=>a.find(x=>x&&typeof x==='object');
+  if(Array.isArray(j)){const s=first(j);if(!s)return null;if('shortcode' in s)return 'i';if('__id' in s||'spotImageUrl' in s||('spotName' in s&&'coordinates' in s))return 'rraw';
+    if('lng' in s&&('spotType' in s||'obstacle' in s))return 'r';if('spot_location' in s&&'hidden' in s)return 'x';
+    if('latitude' in s&&('spot_type' in s||'spotType' in s||'spotLocation' in s||'imageUrls' in s||'photo_urls' in s))return 'k';return null}
+  if(j&&typeof j==='object'){const s=first(Object.values(j));if(s&&'spotName' in s&&'latitude' in s)return 'kraw';if(s&&'shortcode' in s)return 'i'}return null}
+const isHid=h=>h===true||h===1||h==='1'||h==='true';
+function parse(j,fname){if(j&&!Array.isArray(j)&&Array.isArray(j.spots))j=j.spots;const fmt=detect(j);if(!fmt)return {fmt:null};
+  const P={fmt,src:fmt[0],total:0,region:0,known:0,park:0,hidden:0,nocoord:0,skip:0,list:[]},L=P.list;
+  if(P.src==='k'){const recs=fmt==='kraw'?Object.entries(j).filter(([,v])=>v&&typeof v==='object').map(([id,v])=>({id,name:v.spotName,la:v.latitude,lo:v.longitude,d:v.spotDescription,ty:v.spotType,loc:v.spotLocation}))
+      :j.filter(s=>s&&typeof s==='object').map(s=>({id:s.id,name:s.name,la:s.latitude,lo:s.longitude,d:s.description,ty:s.spotType??s.spot_type,loc:s.spotLocation??s.spot_location}));
+    for(const s of recs){if(!s.id)continue;P.total++;if(!+s.la||!+s.lo){P.nocoord++;continue}if(!inNE(+s.la,+s.lo))continue;P.region++;const ty=normType(s.ty);
+      if(ty==='Skatepark'||nonspot(s.name,ty)){P.park++;continue}if(known('k',String(s.id))){P.known++;continue}
+      L.push({src:'k',id:String(s.id),n:String(s.name||'').trim(),la:r6(s.la),lo:r6(s.lo),ty,a:String(s.loc||'').replace(/,/g,', '),d:String(s.d||'').trim(),u:''})}}
+  else if(P.src==='x'){for(const s of j){if(!s||s.id==null)continue;P.total++;const id=String(s.id),c=IXc().get(id);let la=s.latitude,lo=s.longitude;
+      if(la==null||lo==null){if(c){la=c.la;lo=c.lo}else{isHid(s.hidden)?P.hidden++:P.nocoord++;continue}}
+      if(!c){if(!inNE(+la,+lo))continue;P.region++;if(isHid(s.hidden)){P.hidden++;continue}if(nonspot(s.name)){P.park++;continue}}else P.region++;
+      if(known('x',id)){P.known++;continue}
+      L.push({src:'x',id,n:String(s.name||'').trim(),la:r6(la),lo:r6(lo),a:s.spot_location||'',d:String(s.description||'').slice(0,200),u:'https://spotsesh.com/s/'+id,hid:isHid(s.hidden)?1:0})}}
+  else if(P.src==='r'){const recs=fmt==='rraw'?j.map(shredFS):j;
+    for(const s of recs){if(!s||!s.id)continue;P.total++;const nm=String(s.name||'').trim();if(!nm||s.lat==null||s.lng==null){P.nocoord++;continue}if(!inNE(+s.lat,+s.lng))continue;P.region++;
+      const {ty,d}=shredRec(s);if(nonspot(nm,ty)){P.park++;continue}if(known('r',String(s.id))||handKnown('r',nm)){P.known++;continue}
+      L.push({src:'r',id:String(s.id),n:nm,la:r6(s.lat),lo:r6(s.lng),ty,a:s.location||'',d:d.slice(0,300),u:''})}}
+  else{const arr=Array.isArray(j)?j:Object.values(j),fa=((fname||'').match(/ig_trawl_(.+?)(?: \(\d+\))?\.json$/i)||[])[1]||'instagram';
+    for(const p of arr){if(!p||!p.shortcode)continue;P.total++;const acct=p.owner||fa,cap=p.caption||'';
+      if(SKIP.test(cap)||SKIP.test((p.location&&p.location.name)||'')){P.skip++;continue}if(known('i',p.shortcode)){P.known++;continue}
+      const [town,st,loc]=townState(p.location),street=streetOf(cap),n=nameOf(cap,street,town);if(nonspot(n,cap.slice(0,120))){P.park++;continue}P.region++;
+      L.push({src:'i',id:p.shortcode,ac:AC.get(acct)||acct.slice(0,4),acct,n,a:loc,street,town,st,u:p.url||`https://www.instagram.com/p/${p.shortcode}/`,d:cap.slice(0,600),
+        cm:(p.comments||[]).map(cleanC).filter(Boolean).slice(0,8),at:[...new Set([...(p.mentions||[]),...(p.tagged||[])].map(m=>String(m||'').replace(/\.+$/,'')).filter(m=>m&&m!==acct))].sort().slice(0,12),dt:String(p.date||'').slice(0,10)})}}
+  return P}
+// ---- known.json: the source ids already on the map
+let KN=null,KNP=null,KNERR='';
+function known(src,id){if(!KN)return false;if(src==='x'){if(isD(id)){const v=+id;return v<=KN.xmax&&((KN.xb[v>>3]>>(v&7))&1)===1}return KN.xo.has(id)}return !!(KN[src]&&KN[src].has(id))}
+function loadKnown(){return KNP||(KNP=fetch(typeof AS==='function'?AS('known.json'):'known.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(K=>{
+  const S=s=>new Set((s||'').split(' ').filter(Boolean)),b=atob((K.x&&K.x.bits)||''),xb=new Uint8Array(b.length);for(let i=0;i<b.length;i++)xb[i]=b.charCodeAt(i);
+  KN={k:S(K.k),r:S(K.r),i:S(K.i),xo:S(K.x&&K.x.other),xmax:(K.x&&K.x.max)||0,xb,ref:K.refreshed||{},gen:K.gen||{}};HAND=K.hand||[];SPLIT=K.split||[];OUNI=K.ounify||[];KNERR='';
+  ['f','l','s','g','w','q'].forEach(k=>KN[k]=S(K[k]));Object.entries(KN.gen).forEach(([k,v])=>{KN[k]=S(v.ids);regSrc(k,v.label,v.c)});return KN})
+  .catch(e=>{KNP=null;KNERR=String(e.message||e);throw e}))}
+// ---- per-viewer store (IndexedDB, falls back to memory)
+const DB={db:null,mem:new Map(),
+  open(){return this._p||(this._p=new Promise(res=>{try{const r=indexedDB.open('cqRefresh',1);r.onupgradeneeded=()=>r.result.createObjectStore('e',{keyPath:'key'});r.onsuccess=()=>{this.db=r.result;res()};r.onerror=r.onblocked=()=>res()}catch(e){res()}}))},
+  tx(mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction('e',mode),q=fn(t.objectStore('e'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)})},
+  async all(){await this.open();if(this.db)try{return await this.tx('readonly',s=>s.getAll())||[]}catch(e){}return [...this.mem.values()]},
+  async put(a){a.forEach(x=>this.mem.set(x.key,x));await this.open();if(this.db)try{await this.tx('readwrite',s=>{a.forEach(x=>s.put(x))})}catch(e){}},
+  async del(ks){ks.forEach(k=>this.mem.delete(k));await this.open();if(this.db)try{await this.tx('readwrite',s=>{ks.forEach(k=>s.delete(k))})}catch(e){}},
+  async clear(){this.mem.clear();await this.open();if(this.db)try{await this.tx('readwrite',s=>{s.clear()})}catch(e){}}};
+// ---- drawing: new pins join ALL; spots that gained entries get nwa; rings + NEW labels mark them all
+const ENT=new Map();let RES=null,OV={pins:[],touched:[]},ONLY=false,SHOWN=[],LASTSUM=[],PRUNED=0,ringL=null,labL=null;
+try{LASTSUM=JSON.parse(localStorage.getItem('cqRfLast')||'[]')}catch(e){}
+const lab=(k,e)=>k==='i'?'Instagram'+(e&&e.acct?' · @'+e.acct:''):((SRC[k]||{}).label||k),col=k=>(SRC[k]||{}).c||'#c13584';
+const fmtD=s=>{if(!s)return '';const [y,m,d]=String(s).slice(0,10).split('-');const t=new Date(+y,+m-1,+d);return isNaN(t)?String(s):t.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+function unapply(){const kill=new Set(OV.pins);for(let i=ALL.length-1;i>=0;i--)if(kill.has(ALL[i]))ALL.splice(i,1);
+  OV.touched.forEach(s=>{delete s.nw;delete s.nwa;if(s._rfHay!=null){s.hay=s._rfHay;delete s._rfHay}});OV={pins:[],touched:[]};RES=null}
+function reapply(){unapply();const list=[...ENT.values()].map(r=>Object.assign(r.e,{_file:r.file,_added:r.added}));list.forEach(e=>regSrc(e.src,e.lab));
+  if(list.length){const R=RES=place(list);list.forEach(e=>e._why=R.why.get(e)||'');
+    const touch=(es,s)=>{s._rfHay=s.hay;s.nw=1;s.nwa=es;s.hay=(s.hay||'')+' '+es.map(e=>e.n+' '+(e.a||'')).join(' ').toLowerCase();OV.touched.push(s)};
+    R.pin.forEach(touch);R.off.forEach(touch);
+    R.newp.forEach(g=>{const m=[...g].sort((a,b)=>(PRIO[a.src]??9)-(PRIO[b.src]??9)),L0=m[0];
+      const tg=[...new Set(m.flatMap(e=>tagsOf(e.src==='k'?e.n+' '+(e.ty||''):e.n+' '+(e.ty||'')+' '+(e.d||''))))].filter(t=>t!=='Other').sort();
+      const s={k:L0.src,n:L0.n,a:L0.a||'',la:r6(m.reduce((t,e)=>t+e.la,0)/m.length),lo:r6(m.reduce((t,e)=>t+e.lo,0)/m.length),tg:tg.length?tg:['Other'],np:nopop(L0.n),tm:timing(L0.d||''),ty:L0.ty||'',d:L0.d||'',u:L0.u||'',also:[],_rf:1,nw:1,nwn:1,nwa:m,has:0,posted:false};
+      if(m.length>1)s.xs=[...new Set(m.map(e=>lab(e.src)))];s.cellar=s.tg.includes('Cellar door');s.hay=[s.n,s.a,s.d,...m.map(e=>e.n)].join(' ').toLowerCase();ALL.push(s);OV.pins.push(s)});
+    [...OV.pins,...OV.touched].forEach(s=>state.src.add(s.k))}
+  if(!OV.pins.length&&!OV.touched.length)ONLY=false;
+  controls();apply();ui()}
+function rings(items){if(!window.L||typeof map==='undefined')return;
+  if(!ringL){map.createPane('rfring').style.zIndex=440;map.createPane('rflab').style.zIndex=460;ringL=L.layerGroup().addTo(map);labL=L.layerGroup().addTo(map);map.on('zoomend',()=>rings(SHOWN.filter(s=>s.nw)))}
+  ringL.clearLayers();labL.clearLayers();const nw=(items||[]).filter(s=>s.nw),c=css('--found');
+  nw.forEach(s=>L.circleMarker([s.la,s.lo],{pane:'rfring',radius:9.5,color:c,weight:2.5,fill:false,interactive:false}).addTo(ringL));
+  if(map.getZoom()>=12&&nw.length<=400)nw.forEach(s=>L.marker([s.la,s.lo],{pane:'rflab',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="rf-nl">NEW</span>',iconSize:null})}).addTo(labL))}
+if(typeof pins!=='undefined'&&pins.set){const set0=pins.set.bind(pins);pins.set=function(items){SHOWN=items||[];for(const s of SHOWN)if(!SRC[s.k])regSrc(s.k,((KN&&KN.gen[s.k])||{}).label);const it=ONLY?SHOWN.filter(s=>s.nw):SHOWN;set0(it);try{rings(it)}catch(e){}}}
+document.getElementById('theme').addEventListener('click',()=>setTimeout(()=>{try{let c=0;Object.values(SRC).forEach(v=>{if(v.c0&&v.c!==v.c0){v.c=v.c0;c++}});if(c){pins.redraw();controls()}rings((ONLY?SHOWN.filter(s=>s.nw):SHOWN))}catch(e){}},0));
+// the spot panel: a New badge and what the refresh added (photos come with the next full rebuild)
+const itemHTML=e=>`<div class="it"><span class="src" style="background:${col(e.src)};margin:0 6px 0 0">${esc(lab(e.src,e))}</span>${e.u?`<a href="${esc(e.u)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">${esc(e.n)}</a>`:`<b>${esc(e.n)}</b>`}${e.a?` <span class="m">· ${esc(e.a)}</span>`:''}${e.ty?`<div class="m">${esc(e.ty)}</div>`:''}${e.d?`<div class="m" style="margin-top:3px;white-space:pre-wrap;max-height:260px;overflow:auto">${esc(e.d)}</div>`:''}${(e.cm||[]).map(c=>`<div class="m">@${esc(c.user)}: ${esc(c.text)}</div>`).join('')}${(e.at||[]).length?`<div class="m">Tagged: ${e.at.map(t=>'@'+esc(t)).join(' ')}</div>`:''}<div class="m" style="font-size:11.5px;margin-top:3px">From ${esc(e._file||'your file')} · added ${esc(fmtD(e._added))}${e._why?' · '+esc(e._why):''}</div></div>`;
+if(typeof open==='function'){const open0=open;window.open=function(s){const r=open0.apply(this,arguments);try{if(s&&s.nw&&s.nwa)decorate(s)}catch(e){console.warn('refresh panel',e)}return r}}
+function decorate(s){const side=document.getElementById('side'),h=side&&side.querySelector('h2');if(!h)return;h.insertAdjacentHTML('beforeend','<span class="rf-badge">New</span>');
+  side.querySelectorAll('.tag').forEach(t=>{if(t.textContent==='only on your map')t.textContent='now also on '+[...new Set(s.nwa.map(e=>lab(e.src)))].join(', ')+' (new)'});
+  let a=h;for(let i=0;i<2&&a.nextElementSibling&&!a.nextElementSibling.matches('.strip,.sec,.links,.cliph,.rf-panel');i++)a=a.nextElementSibling;
+  a.insertAdjacentHTML('afterend',`<div class="rf-panel"><div class="m"><b style="color:var(--found)">${s.nwn?'New spot':'New for this spot'}</b> from your refresh · photos arrive with Claude's next full rebuild</div>${s.nwa.map(itemHTML).join('')}</div>`)}
+// ---- the sheet
+const SH=document.getElementById('rfs'),BTN=document.getElementById('rfb');
+const nNew=()=>OV.pins.length+OV.touched.length;
+function scopeLine(){loadRegion().then(R=>{const e=document.getElementById('rfscope');if(e&&R&&R.sc&&R.sc.label)e.textContent='Covered area: '+R.sc.label+'. Every source is held to it, so exporting the whole world is fine; spots outside it only join your own pins there.'}).catch(()=>{})}
+function ui(){if(BTN)BTN.innerHTML='↻ Refresh'+(nNew()?` <span class="rf-n">${nNew()} new</span>`:'');if(SH.classList.contains('open'))render()}
+function cards(){return LASTSUM.map(P=>P.err?`<div class="rf-card"><b>${esc(P.file)}</b><div class="m">${esc(P.err)}</div></div>`:`<div class="rf-card"><span class="src" style="background:${col(P.src)};margin:0 6px 0 0">${esc(lab(P.src))}</span><b>${esc(P.file)}</b> <span class="m">· ${esc(FMT[P.fmt]||'')}</span>
+  <div>${P.total.toLocaleString()} ${P.src==='i'?'posts':'spots'} in the file${P.src==='i'?'':` · ${P.region.toLocaleString()} in the map's area`} · ${P.known.toLocaleString()} already on the map</div>
+  ${(P.park||P.hidden||P.nocoord||P.skip)?`<div class="m">Left out: ${[P.park&&P.park+' skateparks / shops',P.hidden&&P.hidden+' hidden on Spotsesh',P.nocoord&&P.nocoord+' without coordinates',P.skip&&P.skip+' merch / skatepark / spotlight posts'].filter(Boolean).join(' · ')}</div>`:''}
+  <div><b style="color:var(--found)">${P.keys.length} new</b>${P.already?` · ${P.already} already added earlier`:''}${P.keys.length?` → ${P.pl.pin} on your pins · ${P.pl.off} joined off-map spots · ${P.pl.newp} new pins${P.pl.queue?` · ${P.pl.queue} wait for a street-level geocode`:''}`:''}</div></div>`).join('')}
+function rows(){if(!RES)return '';const o=[];
+  OV.pins.forEach((s,i)=>o.push(`<div class="rf-row" data-p="${i}"><b>${esc(s.n)}</b> <span>· new pin · ${esc(s.nwa.map(e=>lab(e.src)).join(' + '))}${s.a?' · '+esc(s.a):''}</span></div>`));
+  OV.touched.forEach((s,i)=>o.push(`<div class="rf-row" data-t="${i}"><b>${esc(s.n)}</b> <span>· ${s.k==='m'?'your pin':esc(lab(s.k))+' spot'} + ${esc(s.nwa.map(e=>lab(e.src,e)+': '+e.n).join('; '))}</span></div>`));
+  RES.queue.forEach(e=>o.push(`<div class="rf-row"><a href="${esc(e.u)}" target="_blank" rel="noopener" style="color:inherit"><b>${esc(e.n)}</b></a> <span>· @${esc(e.acct)} · ${esc(e._why||'')}</span></div>`));
+  return o.slice(0,150).join('')+(o.length>150?`<div class="m">+${o.length-150} more</div>`:'')}
+function render(){scopeLine();const R=KN&&KN.ref,nm=Object.assign(Object.fromEntries(Object.entries(SRCREG).map(([k,v])=>[k,v.full||v.label])),{k:'Sk8Spots',x:'Spotsesh',r:'ShredSpots',i:'Instagram',f:'findskatespots',l:'Loke',j:"Joe's Skate Spots",s:'Skate Seeker',g:'NJ Grind',w:'Four Wheels Rolling',q:'Quartersnacks'}),n=nNew(),mp=OV.touched.filter(s=>s.k==='m').length;
+  SH.innerHTML=`<button class="x" aria-label="Close">×</button><h2>Refresh spots</h2>
+  <div class="m">Drop the files your exporters made. Spots that aren't on the map yet are drawn right away with a <span class="rf-badge" style="margin:0">New</span> badge and kept in this browser.</div>
+  <div class="m" id="rfscope" style="margin-top:6px"></div>
+  <label class="rf-drop" id="rfdz" tabindex="0"><input type="file" id="rff" multiple accept=".json,.geojson,.csv,application/json,text/csv" hidden><b>Drop files here</b> or <u>pick files</u><small>spots.json from the Sk8Spots, Spotsesh or ShredSpots tools · shredspots_firestore.json · ig_trawl_*.json · GeoJSON / CSV / JSON from any other app</small></label>
+  <input id="rfgn" type="text" placeholder="Name of the app, for files from other apps (optional)" aria-label="Source name for files from other apps" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font:13px var(--body);margin:-4px 0 6px">
+  <div id="rfmsg">${KNERR?`<div class="rf-card">Couldn't load known.json (${esc(KNERR)}), so new spots can't be told apart from the ones already on the map. Ask Claude to run scripts/refresh_sources.py and republish.</div>`:''}</div>${cards()}
+  ${(n||(RES&&RES.queue.length))?`<div class="sec"><h3>New on your map</h3><div class="m" style="margin-bottom:6px">${OV.pins.length} new pins · ${mp} of your pins and ${OV.touched.length-mp} off-map spots got new entries${RES.queue.length?` · ${RES.queue.length} Instagram posts wait for Claude's next rebuild`:''}</div>
+  <div class="row"><button class="chip" id="rfshow">Show them</button><button class="chip" id="rfonly" aria-pressed="${ONLY}">Only new</button><button class="chip" id="rfclr">Clear</button></div>${rows()}</div>`:''}
+  ${PRUNED?`<div class="m" style="margin-top:8px">${PRUNED} spots from earlier refreshes are on the map for real now, so they left this list.</div>`:''}
+  ${DB.db||!ENT.size?'':`<div class="m" style="margin-top:8px">This browser view can't save, so the new spots last until the page closes.</div>`}
+  <div class="sec"><h3>Last full refresh by Claude</h3>${R?Object.keys(R).map(k=>`<div style="font-size:13px;margin:3px 0"><b>${esc(nm[k]||lab(k))}</b> · ${esc(fmtD(R[k].d))}${R[k].how?` <span class="m">· ${esc(R[k].how)}</span>`:''}</div>`).join(''):`<div class="m">${KNERR?'Not available.':'Loading…'}</div>`}</div>
+  <div class="sec"><h3>Get fresh files</h3><ol>
+  <li><b>Sk8Spots</b>: in the <a href="https://claude.ai/artifact/225KDyaNwYp4v7JidBuxfR" target="_blank" rel="noopener">Sk8Spots Exporter</a>, run <code>python3 sk8spots_export.py collect</code>, then drop <code>sk8spots_data/spots.json</code> here.</li>
+  <li><b>Spotsesh</b>: in the <a href="https://claude.ai/artifact/JV1PfcdEE29xu5mp5UUVfD" target="_blank" rel="noopener">Spotsesh Exporter</a>, run <code>python3 spotsesh_export.py collect</code> (the Northeast; <code>export</code> adds photos), then drop <code>spotsesh_data/spots.json</code>. Hidden spots are left out.</li>
+  <li><b>ShredSpots</b>: follow the <a href="https://claude.ai/artifact/41sdjfsKNY2msTkbttSgYG" target="_blank" rel="noopener">ShredSpots Extractor</a>: on shredspotsapp.firebaseapp.com run Script A in the console and log in with your phone, then Script B and <code>PULL_ALL()</code>. Drop the <code>shredspots_firestore.json</code> it downloads (or <code>spots.json</code> from Script C).</li>
+  <li><b>Any other app or map</b> (findskatespots, Loke, Skate Seeker or a new one): drop a GeoJSON, CSV or JSON with a name and lat/lon per spot (description, photos, url and source are optional). A known app's file is checked against what's on the map; a new app becomes its own source, under the same region and merge rules.</li>
+  <li><b>Instagram</b>: drop the <code>ig_trawl_&lt;account&gt;.json</code> files from the in-tab trawl. A post shows now only when its street and town match a spot on the map; the rest wait for Claude to geocode them.</li></ol>
+  <div class="notebox">Photos for new spots arrive with the next full rebuild by Claude (this page can't load pictures from other sites). Send Claude the same files to make the new spots permanent.</div></div>`;
+  wire()}
+function wire(){SH.querySelector('.x').onclick=()=>SH.classList.remove('open');const gn=SH.querySelector('#rfgn');if(gn){gn.value=GENNAME;gn.oninput=()=>GENNAME=gn.value}
+  const dz=SH.querySelector('#rfdz'),fi=SH.querySelector('#rff');fi.onchange=()=>{if(fi.files.length)take([...fi.files])};
+  dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
+  SH.ondragover=e=>{e.preventDefault();dz.classList.add('over')};SH.ondragleave=e=>{if(!SH.contains(e.relatedTarget))dz.classList.remove('over')};
+  SH.ondrop=e=>{e.preventDefault();dz.classList.remove('over');const f=[...((e.dataTransfer&&e.dataTransfer.files)||[])];if(f.length)take(f)};
+  SH.querySelectorAll('.rf-row[data-p],.rf-row[data-t]').forEach(el=>el.onclick=()=>{const s=el.dataset.p!=null?OV.pins[+el.dataset.p]:OV.touched[+el.dataset.t];if(!s)return;map.setView([s.la,s.lo],16);open(s)});
+  const b=id=>SH.querySelector('#'+id);
+  if(b('rfshow'))b('rfshow').onclick=()=>{const pts=[...OV.pins,...OV.touched].map(s=>[s.la,s.lo]);if(pts.length)map.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:15})};
+  if(b('rfonly'))b('rfonly').onclick=()=>{ONLY=!ONLY;apply();render()};
+  if(b('rfclr'))b('rfclr').onclick=async()=>{const c=b('rfclr');if(!c.dataset.arm){c.dataset.arm=1;c.textContent=`Tap again to clear ${nNew()} new`;setTimeout(()=>{if(c.isConnected){delete c.dataset.arm;c.textContent='Clear'}},4000);return}
+    await DB.clear();ENT.clear();LASTSUM=[];PRUNED=0;try{localStorage.removeItem('cqRfLast')}catch(e){}ONLY=false;reapply();render()}}
+const waitData=()=>new Promise(r=>{const t=setInterval(()=>{if(ALL.length){clearInterval(t);r()}},150)});
+async function take(files){const msg=SH.querySelector('#rfmsg');if(msg)msg.innerHTML='<div class="m">Reading…</div>';
+  try{await loadKnown()}catch(e){render();return}await loadRegion();await waitData();
+  const sums=[],add=[],now=new Date().toISOString();
+  for(const f of files){const text=await f.text();let j=null;try{j=JSON.parse(text)}catch(e){}
+    let P=j!=null?parse(j,f.name):{fmt:null};
+    if(!P.fmt){const rows=j!=null?genRows(j):(/\.csv$/i.test(f.name)||!/^\s*[{[]/.test(text))?genRows(csvRows(text)):[];if(rows.some(r=>isFinite(r.la)&&isFinite(r.lo)))P=parseGen(rows,f.name)}
+    if(!P.fmt){sums.push({file:f.name,err:"Not a spots file I know: expected spots.json from one of the tools, shredspots_firestore.json, ig_trawl_*.json, or a GeoJSON / CSV / JSON with a name and lat/lon for each spot."});continue}
+    P.file=f.name;P.already=0;P.keys=[];
+    for(const e of P.list){const key=e.src+':'+e.id,old=ENT.get(key);if(old)P.already++;else P.keys.push(key);const r={key,src:e.src,id:e.id,e,file:f.name,added:old?old.added:now};ENT.set(key,r);add.push(r)}
+    delete P.list;sums.push(P)}
+  await DB.put(add);reapply();
+  const w=new Map(),k=e=>e.src+':'+e.id;if(RES){RES.pin.forEach(es=>es.forEach(e=>w.set(k(e),'pin')));RES.off.forEach(es=>es.forEach(e=>w.set(k(e),'off')));RES.newp.forEach(g=>g.forEach(e=>w.set(k(e),'newp')));RES.queue.forEach(e=>w.set(k(e),'queue'))}
+  sums.forEach(P=>{if(P.keys){P.pl={pin:0,off:0,newp:0,queue:0};P.keys.forEach(x=>{const v=w.get(x);if(v)P.pl[v]++})}});
+  LASTSUM=sums;try{localStorage.setItem('cqRfLast',JSON.stringify(sums))}catch(e){}render()}
+if(BTN)BTN.onclick=()=>{if(SH.classList.contains('open')){SH.classList.remove('open');return}render();SH.classList.add('open');loadKnown().then(render,render)};
+(async()=>{await waitData();try{await loadKnown()}catch(e){}let nk=0;ALL.forEach(s=>{if(regSrc(s.k,((KN&&KN.gen[s.k])||{}).label))nk++});if(nk){controls();apply()}
+  const recs=await DB.all();if(!recs.length)return;await loadRegion();
+  try{await loadKnown();const gone=recs.filter(r=>known(r.src,r.id)).map(r=>r.key);if(gone.length)await DB.del(gone);PRUNED=gone.length;recs.forEach(r=>{if(!gone.includes(r.key))ENT.set(r.key,r)})}
+  catch(e){recs.forEach(r=>ENT.set(r.key,r))}
+  reapply()})();
+return {mscore,prep1,prep2,index,place,parse,detect,known,loadKnown,clean,toks,norm,fits,ENT,DB,get RES(){return RES},get OV(){return OV},take,reapply}})();
+</script>
+<script>
+/* ==== SATELLITE BASEMAP (scripts/build_satellite.py) ==== BEGIN ====
+   Map style gets a fourth chip, Satellite: the whole map as open satellite imagery. Sentinel-2 cloudless 2025 by EOX
+   (CC BY-NC-SA 4.0) for every tile z2-z13, US and Canada alike (one seamless mosaic), and USGS/NAIP (public domain)
+   at z14-z16 around spots, pre-cut into sheets of 16x8 tiles (8 px gutters) in the asset store (sat/sNNNN.webp, loaded via AS();
+   index: sat/index.json). A Leaflet GridLayer takes each 256 px tile from its sheet, or upscales the nearest lower
+   level that exists, so no square is ever blank. The low-zoom sheets (z<=preZ) download the moment Satellite is
+   switched on, so the whole map turns satellite at once; finer sheets load for the view. The layer has its own pane
+   above the land/county/town fills and below lines, labels and pins. The spot panel shows the spot from the same
+   imagery and links out to Google/Bing/Apple/Esri (never loaded here). Replaces the per-spot aerial snapshots of
+   scripts/build_aerial.py. Choice remembered in localStorage cqBase ('sat' | 'map'). */
+(()=>{
+const css0=document.createElement('style');
+css0.textContent=':root[data-base="sat"] #map{background:#0d1820}'+
+ ':root[data-base="sat"] .twl,:root[data-base="sat"] .tlab{color:#fff!important;opacity:.96!important;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 4px rgba(0,0,0,.9)!important}'+
+ '.satfig{position:relative;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#0d1820;cursor:zoom-in}.satfig canvas{width:100%;height:100%;display:block}'+
+ '.satpin{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2.5px solid #fff;background:var(--mine);box-shadow:0 0 0 1.5px #000}'+
+ '.satsc{position:absolute;right:6px;bottom:5px;font:600 10.5px var(--body);color:#fff;text-shadow:0 1px 2px #000}#satm{font-size:12px;align-self:center}';
+document.head.appendChild(css0);
+const TS=256,KEY='cqBase',MAXS=12,MAXT=96,BG='#0d1820';
+const KF=(z,x,y)=>(z*65536+x)*65536+y;                     // tile key (z<=16)
+const lon2x=(lo,z)=>(lo+180)/360*2**z,lat2y=(la,z)=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z};
+let SX=null,SXP=null,on=false,lyr=null,attrShown='';
+const IDX=new Map(),SHE=new Map(),TC=new Map();
+try{on=localStorage.getItem(KEY)==='sat'}catch(e){}
+// index: sheets [z, x0, y0, [dx,dy, dx,dy, ...]] in slot order -> IDX key -> sheet*256+slot
+function loadIdx(){return SXP||(SXP=ASSETS_READY.then(()=>fetch('sat/index.json')).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||!j.sheets)return null;SX=j;
+  j.sheets.forEach((s,i)=>{const z=s[0],x0=s[1],y0=s[2],t=s[3];for(let k=0;k<t.length;k+=2)IDX.set(KF(z,x0+t[k],y0+t[k+1]),i*256+(k>>1))});
+  return j}).catch(e=>{console.warn('satellite index',e);return null}).then(j=>{if(!j)SXP=null;return j}))}
+const shUrl=i=>AS('sat/s'+String(i).padStart(4,'0')+'.'+(SX.fmt||'webp'));
+// sheets: download (preload) and decode on first use; finer sheets are dropped least-recently-used
+function sheet(i,cb,pre){let o=SHE.get(i);
+  if(!o){o={im:new Image(),dl:false,ok:false,dec:false,w:[],t:0,pre:!!pre};SHE.set(i,o);const im=o.im;im.decoding='async';
+    if(pre)try{im.fetchPriority='low'}catch(e){}
+    im.onload=()=>{o.dl=true;if(o.w.length)dec(o)};
+    im.onerror=()=>{o.w=[];setTimeout(()=>{if(SHE.get(i)===o)SHE.delete(i)},5000)};
+    im.src=shUrl(i)}
+  o.t=performance.now();if(pre)o.pre=true;if(o.ok)return o.im;
+  if(cb){o.w.push(cb);if(o.dl)dec(o)}
+  return null}
+function dec(o){if(o.dec)return;o.dec=true;const fin=()=>{o.ok=true;const w=o.w;o.w=[];w.forEach(f=>{try{f()}catch(e){console.warn('satellite',e)}});trim()};
+  if(o.im.decode)o.im.decode().then(fin,fin);else fin()}
+function trim(){const fine=[...SHE.entries()].filter(([i,o])=>!o.pre&&o.ok&&!o.w.length);if(fine.length<=MAXS)return;
+  fine.sort((a,b)=>a[1].t-b[1].t).slice(0,fine.length-MAXS).forEach(([i])=>SHE.delete(i))}
+// one tile as its own canvas (for upscaling: sampling never reaches the neighbouring tile in the sheet)
+function tcan(r){let c=TC.get(r);if(c){TC.delete(r);TC.set(r,c);return c}
+  const o=SHE.get(r>>8);if(!o||!o.ok)return null;const s=r&255,C=SX.cols||16,G=SX.gut||0,SL=TS+2*G;
+  c=document.createElement('canvas');c.width=c.height=TS;c.getContext('2d').drawImage(o.im,(s%C)*SL+G,Math.floor(s/C)*SL+G,TS,TS,0,0,TS,TS);
+  TC.set(r,c);if(TC.size>MAXT)TC.delete(TC.keys().next().value);return c}
+const ready=r=>TC.has(r)||!!(SHE.get(r>>8)||{}).ok;
+// draw tile ref r (k levels above the wanted tile x,y) into a 256 px context
+function blit(g,r,k,x,y){
+  if(!k){const c=TC.get(r);if(c){g.drawImage(c,0,0);return true}const o=SHE.get(r>>8);if(!o||!o.ok)return false;
+    const s=r&255,C=SX.cols||16,G=SX.gut||0,SL=TS+2*G;g.drawImage(o.im,(s%C)*SL+G,Math.floor(s/C)*SL+G,TS,TS,0,0,TS,TS);return true}
+  const c=tcan(r);if(!c)return false;const n=2**k,sz=TS/n,ox=(x%n)*sz,oy=(y%n)*sz;
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,ox,oy,sz,sz,0,0,TS,TS);return true}
+// for tile z/x/y: want = finest level that exists, have = finest level drawable now, root = coarsest that exists
+function pick(z,x,y){let want=null,root=null;
+  for(let k=0;k<=z;k++){const r=IDX.get(KF(z-k,Math.floor(x/2**k),Math.floor(y/2**k)));if(r===undefined)continue;
+    if(!want)want=[k,r];root=[k,r];if(ready(r))return{want,have:[k,r],root}}
+  return{want,have:null,root}}
+function paintTile(g,z,x,y,st,again){const p=pick(z,x,y);
+  if(p.have&&p.have[0]<st.k&&blit(g,p.have[1],p.have[0],x,y))st.k=p.have[0];
+  else if(st.k>98&&!p.have){g.fillStyle=BG;g.fillRect(0,0,TS,TS);st.k=98}
+  if(p.want&&st.k>p.want[0])sheet(p.want[1]>>8,again);
+  if(!p.have&&p.root&&p.root!==p.want)sheet(p.root[1]>>8,again)}
+const Sat=L.GridLayer.extend({
+  createTile(c,done){const t=document.createElement('canvas');t.width=t.height=TS;const st={k:99},g=t.getContext('2d');t._st=st;
+    const again=()=>{if(t.isConnected)paintTile(g,c.z,c.x,c.y,st,again)};
+    paintTile(g,c.z,c.x,c.y,st,again);Promise.resolve().then(()=>done(null,t));return t}
+});
+map.createPane('psat').style.zIndex=230;map.getPane('psat').style.pointerEvents='none';
+function preload(){const pz=SX.preZ||8,a=[],b=[];SX.sheets.forEach((s,i)=>{(s[0]<=Math.min(6,pz)?a:s[0]<=pz?b:[]).push(i)});
+  a.forEach(i=>sheet(i,null,true));setTimeout(()=>{if(on)b.forEach(i=>sheet(i,null,true))},800)}
+function attrib(v){const a=map.attributionControl,t=v&&SX&&SX.attr||'';if(t===attrShown)return;if(attrShown)a.removeAttribution(attrShown);attrShown=t;if(t)a.addAttribution(t)}
+// the chip in the Map style row (built here so it never collides with the theme chips' handlers)
+const row=document.getElementById('theme'),chip=document.createElement('button'),msg=document.createElement('span');
+chip.className='chip';chip.id='satchip';chip.dataset.base='sat';chip.textContent='Satellite';chip.setAttribute('aria-pressed','false');
+chip.title='The whole map as satellite imagery (Sentinel-2 cloudless 2025 by EOX; USGS NAIP aerials close in around spots)';
+msg.className='m';msg.id='satm';
+if(row){row.appendChild(chip);row.appendChild(msg);
+  row.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.chip');if(b&&b.dataset.th&&on)setBase(false)})}
+chip.onclick=()=>setBase(true);
+function sync(){if(!row)return;row.querySelectorAll('.chip').forEach(b=>{if(b===chip)b.setAttribute('aria-pressed',String(on));else if(on)b.setAttribute('aria-pressed','false')})}
+function setBase(v){on=!!v;try{localStorage.setItem(KEY,on?'sat':'map')}catch(e){}msg.textContent='';
+  if(on){document.documentElement.dataset.base='sat';if(typeof setTheme==='function'&&typeof theme!=='undefined'&&theme!=='night')setTheme('night');
+    loadIdx().then(j=>{if(!on)return;if(!j){msg.textContent='Satellite imagery is not available right now';return}
+      if(!lyr)lyr=new Sat({pane:'psat',tileSize:TS,maxNativeZoom:SX.maxZ||16,keepBuffer:3});
+      if(!map.hasLayer(lyr))lyr.addTo(map);preload();attrib(true);sync()})}
+  else{delete document.documentElement.dataset.base;if(lyr&&map.hasLayer(lyr))lyr.remove();attrib(false)}
+  sync()}
+// spot panel: the spot from the same imagery (finest level at the spot, z13-z16) + links to Google/Bing/Apple/Esri
+function fullres(s){const H=SX&&SX.hr;if(!H)return null;const la=+s.la,lo=+s.lo,m=/,\s*([A-Z]{2})\s*$/.exec(s.li||'')||/,\s*([A-Z]{2})\s*$/.exec(s.tw||''),st=m&&m[1];if(!st)return null;
+  const P=H.PHL;let e=null;
+  if(st==='PA'&&P&&P[2]&&lo>=P[2][0]&&la>=P[2][1]&&lo<=P[2][2]&&la<=P[2][3])e=P;else if(H[st])e=H[st];else if(!/^(ON|QC|NB|NS|PE|NL|MB|SK|AB|BC|YT|NT|NU)$/.test(st))e=H.US;
+  if(!e)return null;const R=6378137,x=R*lo*Math.PI/180,y=R*Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),h=115.2/Math.cos(la*Math.PI/180),img=/ImageServer$/.test(e[1]);
+  return[e[0]+' full-res',`${e[1]}/${img?'exportImage':'export'}?bbox=${(x-h).toFixed(1)},${(y-h).toFixed(1)},${(x+h).toFixed(1)},${(y+h).toFixed(1)}&bboxSR=3857&imageSR=3857&size=1600,1600&format=jpg&f=image`]}
+let curS=null;
+function panel(s){const side=document.getElementById('side');if(!side||!side.classList.contains('open')||curS!==s)return;
+  side.querySelectorAll('.satsec').forEach(x=>x.remove());
+  const la=+s.la,lo=+s.lo,ll=`${la},${lo}`;
+  const ext=[['Google satellite',`https://www.google.com/maps/@${ll},19z/data=!3m1!1e3`],['Google Earth',`https://earth.google.com/web/@${ll},30a,300d,35y,0h,0t,0r`],['Bing aerial',`https://www.bing.com/maps?cp=${la}~${lo}&lvl=19&style=a`],['Apple Maps',`https://maps.apple.com/?ll=${ll}&t=k&z=19`],['Esri Wayback (past years)',`https://livingatlas.arcgis.com/wayback/#mapCenter=${lo}%2C${la}%2C19`]];
+  const fr=fullres(s);if(fr)ext.push(fr);
+  // one link row: the external satellite/aerial links join Directions · Google Maps · Street View (one Google satellite link only)
+  const dir=[...side.querySelectorAll('.links')].find(d=>/Directions/.test(d.textContent));
+  if(dir){dir.querySelectorAll('.aerx').forEach(a=>a.remove());const have=[...dir.querySelectorAll('a')].some(a=>/1e3|Satellite/i.test(a.href+a.textContent));
+    ext.forEach(([t,u])=>{if(have&&t==='Google satellite')return;const a=document.createElement('a');a.className='btn aerx';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;dir.appendChild(a)})}
+  if(!SX||!isFinite(la)||!isFinite(lo))return;
+  let zp=-1;for(let z=SX.maxZ||16;z>=13;z--)if(IDX.has(KF(z,Math.floor(lon2x(lo,z)),Math.floor(lat2y(la,z))))){zp=z;break}
+  if(zp<0)return;
+  const W=384,px=lon2x(lo,zp)*TS,py=lat2y(la,zp)*TS,x0=Math.round(px-W/2),y0=Math.round(py-W/2),n=2**zp;
+  const mpp=156543.034*Math.cos(la*Math.PI/180)/n,src=zp>(SX.eoxMaxZ||13)?'USGS NAIP aerial (public domain)':'Sentinel-2 cloudless 2025 by EOX';
+  const sec=document.createElement('div');sec.className='sec satsec';
+  sec.innerHTML=`<h3>From above</h3><div class="satfig" role="img" aria-label="Satellite view of this spot" title="Show it on the map in Satellite"><canvas width="${W}" height="${W}"></canvas><span class="satpin"></span><span class="satsc">${Math.round(W*mpp)} m across</span></div><div class="m" style="font-size:12px;margin-top:4px">${src} · about ${mpp<9.5?mpp.toFixed(1):Math.round(mpp)} m per pixel</div>`;
+  const cv=sec.querySelector('canvas'),g=cv.getContext('2d');g.fillStyle=BG;g.fillRect(0,0,W,W);
+  const tiles=[];for(let tx=Math.floor(x0/TS);tx<=Math.floor((x0+W-1)/TS);tx++)for(let ty=Math.floor(y0/TS);ty<=Math.floor((y0+W-1)/TS);ty++)if(ty>=0&&ty<n)tiles.push([tx,ty,{k:99},document.createElement('canvas')]);
+  const draw=()=>{for(const [tx,ty,st,tc] of tiles){if(!tc.width||tc.width!==TS){tc.width=tc.height=TS}
+    paintTile(tc.getContext('2d'),zp,((tx%n)+n)%n,ty,st,()=>{if(sec.isConnected)draw()});if(st.k<98)g.drawImage(tc,tx*TS-x0,ty*TS-y0)}};
+  draw();
+  sec.querySelector('.satfig').onclick=()=>{setBase(true);map.setView([la,lo],Math.max(17,map.getZoom()))};
+  if(dir)dir.before(sec);else side.appendChild(sec)}
+const open2=window.open;window.open=function(s){const r=open2.apply(this,arguments);
+  if(s&&typeof s==='object'&&s.la!=null){curS=s;try{loadIdx().then(()=>panel(s))}catch(err){console.warn('satellite panel',err)}}return r};
+window.SAT={set:setBase,get on(){return on},get layer(){return lyr},get index(){return SX},pick,IDX,SHE};
+sync();if(on)setBase(true);
+})();
+/* ==== SATELLITE BASEMAP ==== END ==== */
+</script>
+<!-- ===== IG locate (Dec 3): town pins, "near <place>" markers, the Needs-a-location list, answers for bigmap/ig_placements.json ===== -->
+<style>
+.igloc{border-left:3px dashed var(--ig);padding:4px 0 4px 10px;margin-top:12px;font-size:13px}
+.igloc .st{font-weight:600}.igloc .m{margin-top:4px}
+.igloc .cand,.ignl .cand{display:inline-flex;align-items:baseline;gap:5px;font:600 12px/1.3 var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--ig);border-radius:7px;padding:3px 8px;margin:5px 5px 0 0;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.igloc .cand small,.ignl .cand small{color:var(--muted);font-weight:500}
+.igloc .ans,.ignl .ans{font:11.5px ui-monospace,Menlo,monospace;background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:6px;padding:5px 7px;margin-top:6px;overflow-wrap:anywhere;white-space:pre-wrap}
+.tlm{color:var(--ig)!important;font-weight:600}
+#igpick{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:1400;background:var(--panel);color:var(--ink);border:2px dashed var(--ig);border-radius:10px;padding:8px 12px;font:600 13px var(--body);box-shadow:0 4px 18px rgba(0,0,0,.25);display:none;max-width:calc(100% - 40px)}
+#igpick button{margin-left:8px}
+.ignl .acct{font:800 13px var(--body);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 2px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.ignl .town{font:700 13.5px var(--body);color:var(--muted);margin:12px 0 2px}
+.ignl .card{display:flex;gap:10px;border-top:1px solid var(--line);padding:10px 0;max-width:820px}
+.ignl .card .th{width:132px;height:99px;flex:none;cursor:pointer}
+.ignl .card .bd{min-width:0;flex:1;font-size:13px}
+.ignl .card .ti{font:700 14.5px var(--body);cursor:pointer}
+.ignl .card .cap{width:auto;white-space:pre-wrap;overflow:visible;font-size:12.5px;color:var(--ink);margin-top:3px}
+.ignl .card .cms{font-size:12px;color:var(--muted);margin-top:3px}
+.ignl .done{color:var(--found);font-weight:700}
+@media (max-width:640px){.ignl .card .th{width:96px;height:72px}}
+</style>
+<div id="igpick" role="status"></div>
+<script>
+/* ---- IG locate (Dec 3; data from scripts/ig_ingest.py clues + scripts/build_mega.py town pins)
+   tl=1  an Instagram post that names only its town and matched no spot there: it sits at the town's label point on a ~120 m
+         spiral, drawn hollow and dashed with a "?", never merged. Its panel says "Somewhere in <town>: location not determined
+         yet" with the clues found, the candidates the merger considered (tap one to go there) and "Set location".
+   apk='near'  an approximate post placed next to a named place (a business tag, "next to X", a comment's address).
+   Show row: "Hide unlocated posts" (default shown) and "Needs a location · N", a list by account and town. Answers picked here
+   are kept in this browser (localStorage cqIgAnswers) and copied as JSON for bigmap/ig_placements.json:
+   {"<post url>": {"pin": "<pin name>"}} or {"<post url>": {"la": .., "lo": ..}}; the next build applies them first. */
+(()=>{
+if(typeof pins==='undefined'||typeof map==='undefined')return;
+const AKEY='cqIgAnswers';
+let ANS={};try{ANS=JSON.parse(localStorage.getItem(AKEY)||'{}')||{}}catch(e){ANS={}}
+const saveAns=()=>{try{localStorage.setItem(AKEY,JSON.stringify(ANS))}catch(e){}};
+const ansLine=(u,a)=>JSON.stringify(u)+': '+JSON.stringify(a);
+const ansAll=()=>'{\n'+Object.entries(ANS).map(([u,a])=>'  '+ansLine(u,a)).join(',\n')+'\n}';
+function copyText(t,b,lab){const done=()=>{if(b){const o=b.textContent;b.textContent=lab||'Copied';setTimeout(()=>{b.textContent=o},1600)}};
+  try{navigator.clipboard.writeText(t).then(done,()=>prompt('Copy this:',t))}catch(e){prompt('Copy this:',t)}}
+// ---- the map: town pins leave the filled-dot pass and are drawn hollow + dashed with a "?" on the same canvas, after it
+let TLS=[],NOTL=false;
+const set0=pins.set.bind(pins);
+pins.set=function(items){items=items||[];TLS=items.filter(s=>s.tl);return set0(items.filter(s=>!s.tl))};
+function drawTL(){if(!map.hasLayer(pins)||!pins._c||!pins._min)return;
+  const c=pins._c,ctx=c.getContext('2d'),dpr=window.devicePixelRatio||1,min=pins._min,z=map.getZoom(),W=c.width/dpr,H=c.height/dpr;
+  const drawn=[],r=(z<7?.7:z<9?.85:1)*6.4,col=(SRC.i&&SRC.i.c)||'#c13584';
+  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=.95;ctx.lineWidth=z<9?1.6:2;ctx.setLineDash([3,2.4]);ctx.strokeStyle=col;
+  ctx.fillStyle=theme==='night'?'rgba(25,25,23,.82)':'rgba(255,255,255,.86)';
+  for(const s of TLS){const p=map.latLngToLayerPoint([s.la,s.lo]),x=p.x-min.x,y=p.y-min.y;if(x<-12||y<-12||x>W+12||y>H+12)continue;
+    ctx.strokeStyle=s.k==='m'?((SRC.m&&SRC.m.c)||col):col;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();ctx.stroke();drawn.push({s,x:p.x,y:p.y,cx:x,cy:y})}
+  ctx.setLineDash([]);
+  if(z>=8&&drawn.length){ctx.fillStyle=col;ctx.font=`800 ${Math.round(r*1.45)}px ${css('--body')||'sans-serif'}`;ctx.textAlign='center';ctx.textBaseline='middle';for(const q of drawn){ctx.fillStyle=q.s.k==='m'?((SRC.m&&SRC.m.c)||col):col;ctx.fillText('?',q.cx,q.cy+.5)}}
+  ctx.restore();
+  pins._drawn=(pins._drawn||[]).filter(q=>!q.s.tl).concat(drawn.map(q=>({s:q.s,x:q.x,y:q.y})))}   // hover + click use the Pins layer's own scan
+const rd0=pins.redraw;pins.redraw=function(){const r=rd0.apply(this,arguments);drawTL();return r};
+map.on('moveend resize',drawTL);   // after the Pins layer's own moveend redraw (registered first)
+// ---- filters: "Hide unlocated posts"; town pins never enter a day plan (their point is a stand-in)
+const ok0=ok;ok=function(s){if(s&&s.tl&&(NOTL||state.flags.has('hidetl')))return false;return ok0(s)};
+const pgo=document.getElementById('pgo');if(pgo&&pgo.onclick){const g0=pgo.onclick;pgo.onclick=function(e){NOTL=true;try{return g0.call(this,e)}finally{NOTL=false}}}
+const ctl0=controls;controls=function(){const r=ctl0.apply(this,arguments);try{chips()}catch(e){console.warn('iglocate chips',e)}return r};
+function chips(){const fl=document.getElementById('flags');if(!fl)return;const n=ALL.filter(s=>s.tl).length;if(!n)return;
+  fl.insertAdjacentHTML('beforeend',`<button class="chip" id="ighide" aria-pressed="${state.flags.has('hidetl')}" title="Instagram posts that name only their town, drawn as hollow ? pins">Hide unlocated posts</button><button class="chip" id="igneedb" style="border-color:var(--ig)" title="Posts whose spot is not known yet, by account and town">Needs a location · ${n}</button>`);
+  fl.querySelector('#ighide').onclick=()=>{tg(state.flags,'hidetl');controls();apply()};
+  fl.querySelector('#igneedb').onclick=()=>listShow()}
+// ---- the post's own block: "near <place>" instead of "somewhere on", the town line for town pins, what placed it
+const igB0=igBlock;igBlock=function(a,own){let h=igB0(a,own);
+  try{if(a.apk==='near'&&a.sn)h=h.replace('The caption names only the street, so this marker sits somewhere along it','The post names a place next to the spot, so this marker sits near it').replace('somewhere on '+esc(a.sn),'near '+esc(a.sn));
+    if(a.tl){const i=h.indexOf('</div>');if(i>0)h=h.slice(0,i)+`<span class="m tlm" title="The post gives only its town or area, so this pin is a stand-in there">somewhere in ${esc(a.tn||a.a||'its town')}</span>`+h.slice(i)}
+    if(a.clue&&!a.tl){const i=h.indexOf('</div>');if(i>0)h=h.slice(0,i+6)+`<div class="m" style="margin-top:3px">Placed from ${esc(a.clue)}</div>`+h.slice(i+6)}}catch(e){}
+  return h};
+// ---- the panel of a town pin
+const cname=c=>esc(c.n)+` <small>${esc(c.s)}${c.m!=null?' · '+(c.m<1000?c.m+' m':(c.m/1000).toFixed(1)+' km')+' from the town pin':''}${c.w?' · '+esc(c.w):''}</small>`;
+function candHTML(s){const tc=s.tc||[];if(!tc.length)return '';return `<div class="m">Spots the merger weighed${tc.some(c=>!c.l)?' (and same-obstacle maybes)':''}: tap one to look</div><div>${tc.map((c,i)=>`<button type="button" class="cand" data-ci="${i}">${cname(c)}</button>`).join('')}</div>`}
+function cluesHTML(s){const cl=(s.cls||[]).filter(c=>c.r!=='ok');if(!cl.length)return '';
+  return `<div class="m">Clues tried: ${cl.map(c=>`${esc(c.s)}${c.w?' '+esc(c.w):''} “${esc(c.p||c.q)}” (${esc(c.r)})`).join(' · ')}</div>`}
+function answerHTML(s){const a=ANS[s.u];return `<div class="links" style="margin-top:6px"><button type="button" class="btn igset">${a?'Change location':'Set location'}</button>${a?'<button type="button" class="btn igcopy">Copy answer</button><button type="button" class="btn igclr">Clear</button>':''}${Object.keys(ANS).length>1?`<button type="button" class="btn igcopyall">Copy all ${Object.keys(ANS).length} answers</button>`:''}</div>${a?`<div class="ans">${esc(ansLine(s.u,a))}</div><div class="m">Send it to Claude for bigmap/ig_placements.json; the next build moves the post there.</div>`:''}`}
+function flyCand(c){map.setView([c.la,c.lo],Math.max(map.getZoom(),17));const t=ALL.filter(x=>!x.tl&&x.n===c.n).sort((a,b)=>Math.hypot(a.la-c.la,a.lo-c.lo)-Math.hypot(b.la-c.la,b.lo-c.lo))[0];if(t&&Math.hypot(t.la-c.la,t.lo-c.lo)<.003)open(t)}
+function wireBox(box,s,after){box.querySelectorAll('.cand').forEach(b=>b.onclick=()=>{const c=(s.tc||[])[+b.dataset.ci];if(c)flyCand(c)});
+  const q=x=>box.querySelector(x);
+  if(q('.igset'))q('.igset').onclick=()=>pick(s,after);
+  if(q('.igcopy'))q('.igcopy').onclick=e=>copyText(ansLine(s.u,ANS[s.u]),e.target);
+  if(q('.igcopyall'))q('.igcopyall').onclick=e=>copyText(ansAll(),e.target);
+  if(q('.igclr'))q('.igclr').onclick=()=>{delete ANS[s.u];saveAns();after()}}
+function decorate(s){const side=document.getElementById('side');if(!side||!side.classList.contains('open')||!s.tl)return;
+  side.querySelectorAll('.igloc').forEach(x=>x.remove());
+  const box=document.createElement('div');box.className='igloc';
+  box.innerHTML=`<div class="st">Somewhere in ${esc(s.tn||s.a||'its town')}: location not determined yet</div><div class="m">The post gives only its town or area, so this hollow ? pin is a stand-in there, not the spot.</div>${s.clue?`<div class="m">Clue: ${esc(s.clue)}</div>`:''}${cluesHTML(s)}${candHTML(s)}${answerHTML(s)}`;
+  const anchor=side.querySelector('.strip')||side.querySelector('h2+.m+div');if(anchor)anchor.after(box);else side.appendChild(box);
+  wireBox(box,s,()=>open(s))}
+const open1=window.open;window.open=function(s){const r=open1.apply(this,arguments);try{if(s&&typeof s==='object'&&s.tl)decorate(s)}catch(e){console.warn('iglocate panel',e)}return r};
+// ---- "Set location": tap the map (a point) or one of your pins / a spot (by name)
+const PK=document.getElementById('igpick');let PICK=null;
+function pick(s,after){PICK={s,after};PK.innerHTML=`Tap where “${esc(s.n)}” is, or tap the pin it belongs to<button type="button" class="btn">Cancel</button>`;PK.style.display='block';
+  PK.querySelector('button').onclick=endPick;map.getContainer().style.cursor='crosshair';map.off('click',pins._ck,pins);
+  const lv=document.getElementById('vids');if(lv&&lv.dataset.ig==='1')lv.style.display='none'}
+function endPick(){PICK=null;PK.style.display='none';map.getContainer().style.cursor='';map.off('click',pins._ck,pins);map.on('click',pins._ck,pins)}
+function pickClick(e){if(!PICK)return;const {s,after}=PICK,h=pins._hit&&pins._hit(e);
+  const tgt=h&&h.s&&!h.s.tl&&h.s!==s?h.s:null;
+  ANS[s.u]=tgt?{pin:tgt.n}:{la:+e.latlng.lat.toFixed(6),lo:+e.latlng.lng.toFixed(6)};saveAns();endPick();
+  if(after)after();else open(s)}
+map.on('click',pickClick);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&PICK)endPick()});
+// ---- the Needs-a-location list (in the full-page sheet the Videos / Still hunting tabs use)
+function listShow(){const VW=document.getElementById('vids');if(!VW)return;
+  const L=ALL.filter(s=>s.tl),by={};L.forEach(s=>{const a=s.acct||s.ac||'?',t=s.tn||s.a||'?';((by[a]=by[a]||{})[t]=by[a][t]||[]).push(s)});
+  const na=Object.keys(ANS).length;
+  const card=s=>{const i=ALL.indexOf(s),a=ANS[s.u];return `<div class="card" data-i="${i}">${s.t!=null?`<div class="th" role="img" style="${sprite(s.t)}" data-go="${i}"></div>`:''}<div class="bd">
+    <div class="ti" data-go="${i}">${esc(s.n)}</div><div class="m">${esc(s.dt||'')}${a?` · <span class="done">answered: ${esc(a.pin?'on “'+a.pin+'”':a.la+', '+a.lo)}</span>`:''}</div>
+    ${s.d?`<div class="cap">${esc(s.d)}</div>`:''}
+    ${(s.cm||[]).length?`<div class="cms">${s.cm.map(c=>`<b>${esc(c[0])}</b> ${esc(c[1])}`).join('<br>')}</div>`:''}
+    ${s.clue?`<div class="m">Clue: ${esc(s.clue)}</div>`:''}${cluesHTML(s)}${candHTML(s)}
+    <div class="links" style="margin-top:6px"><button type="button" class="btn" data-go="${i}">Show its town pin</button><a class="btn" href="${esc(s.u)}" target="_blank" rel="noopener">Open on Instagram</a><button type="button" class="btn igset">${a?'Change location':'Set location'}</button></div></div></div>`};
+  VW.dataset.ig='1';
+  VW.innerHTML=`<button class="x" aria-label="Close">×</button><h2 style="font:700 22px var(--display);text-transform:uppercase;margin:0 40px 6px 0">Needs a location</h2>
+    <div class="m" style="max-width:760px">${L.length} Instagram post${L.length===1?'':'s'} name only their town and match no spot there yet. They sit on the map as hollow <b style="color:var(--ig)">?</b> pins in their town. Know one? Tap <b>Set location</b>, then tap the spot or the pin it belongs to; send the answers to Claude for <code>bigmap/ig_placements.json</code> (or just tell Claude the post and the pin name).</div>
+    ${na?`<div class="links"><button type="button" class="btn primary" id="igcall">Copy all ${na} answer${na===1?'':'s'}</button><button type="button" class="btn" id="igclall">Clear answers</button></div>`:''}
+    <div class="ignl">${Object.keys(by).sort().map(a=>`<div class="acct">@${esc(a)} · ${Object.values(by[a]).reduce((t,x)=>t+x.length,0)}</div>${Object.keys(by[a]).sort().map(t=>`<div class="town">${esc(t)} · ${by[a][t].length}</div>${by[a][t].map(card).join('')}`).join('')}`).join('')}</div>`;
+  VW.style.display='block';
+  VW.querySelector('.x').onclick=()=>{VW.style.display='none';delete VW.dataset.ig;showTab('tf')};
+  const ca=VW.querySelector('#igcall');if(ca)ca.onclick=e=>copyText(ansAll(),e.target);
+  const cc=VW.querySelector('#igclall');if(cc)cc.onclick=()=>{if(confirm('Clear the '+na+' answers kept in this browser?')){ANS={};saveAns();listShow()}};
+  VW.querySelectorAll('.card').forEach(el=>{const s=ALL[+el.dataset.i];if(!s)return;
+    el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{VW.style.display='none';delete VW.dataset.ig;map.setView([s.la,s.lo],Math.max(map.getZoom(),15));open(s)});
+    el.querySelectorAll('.cand').forEach(b=>b.onclick=()=>{const c=(s.tc||[])[+b.dataset.ci];if(c){VW.style.display='none';delete VW.dataset.ig;flyCand(c)}});
+    const st=el.querySelector('.igset');if(st)st.onclick=()=>{map.setView([s.la,s.lo],Math.max(map.getZoom(),14));pick(s,()=>{VW.style.display='block';listShow()})}})}
+window.cqIgLocate={list:listShow,answers:()=>ANS,drawTL};
+if(ALL.length){controls();apply()}
+})();
+</script>
+<!-- ===== /IG locate ===== -->
+<!-- ===== Crust Quest branding (Dec 4): the Crust Quest source on the map, TriSkateArea artwork, subtitle/attribution (styles: #cq-brand in <head>) ===== -->
+<script>
+(()=>{
+if(typeof pins==='undefined'||typeof map==='undefined')return;
+// ---- posted pins: while the Crust Quest chip is on, your pins posted on @crust.quest get a brand-green outline (with a thin ink
+// edge in the light themes so it reads on pale fills), drawn on the Pins canvas after the dots, like the IG-locate town pins
+function cqRings(){if(!state.src.has('c')||!map.hasLayer(pins)||!pins._c||!pins._min)return;
+  const ctx=pins._c.getContext('2d'),dpr=window.devicePixelRatio||1,min=pins._min,z=map.getZoom(),zs=z<7?.7:z<9?.85:1,big=z>=11,r=5.5*zs+(big?1.9:1.2),lw=big?2.1:z<8?1.1:1.4;
+  const pts=[];for(const q of pins._drawn||[])if(q.s&&q.s.posted)pts.push(q.x-min.x,q.y-min.y);if(!pts.length)return;
+  const path=rr=>{ctx.beginPath();for(let i=0;i<pts.length;i+=2){ctx.moveTo(pts[i]+rr,pts[i+1]);ctx.arc(pts[i],pts[i+1],rr,0,6.2832)}};
+  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=1;
+  if(theme!=='night'&&big){path(r+lw/2+.45);ctx.lineWidth=.9;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.stroke()}   // ink edge only up close
+  path(r);ctx.lineWidth=lw;ctx.strokeStyle=(SRC.c&&SRC.c.c)||'#009966';ctx.stroke();ctx.restore()}
+const rd=pins.redraw;pins.redraw=function(){const o=rd.apply(this,arguments);try{cqRings()}catch(e){}return o};
+map.on('moveend resize',cqRings);   // runs after the Pins layer's own moveend redraw and the IG-locate pass (both registered earlier)
+// ---- source chips: tooltips for your two sources; TriSkateArea's chip becomes a banner with its artwork (binoculars)
+const ctl2=controls;controls=function(){const o=ctl2.apply(this,arguments);try{brandChips()}catch(e){console.warn('brand chips',e)}return o};
+function brandChips(){const sc=document.getElementById('srcs');if(!sc)return;
+  const m=sc.querySelector('.chip[data-k="m"]'),c=sc.querySelector('.chip[data-k="c"]');
+  if(m)m.title='Your own Google Maps pins';
+  if(c)c.title='Your pins posted on @crust.quest: outlined in green on the map, and shown on their own when Your pins is off';
+  const ca=document.querySelector('#flags .chip[data-f="cityok"]');if(ca)ca.title='Only spots built or improved by the city for skating (not skateparks)';
+  const t=sc.querySelector('.igc[data-ac="tsa"]');
+  if(t&&!t.classList.contains('tsac')){const n=(t.textContent.match(/([\d,]+)\s*$/)||[])[1]||'';t.classList.add('tsac');t.title='TriSkateArea (@triskatearea) on Instagram';
+    t.innerHTML=`<img src="ic/tsa.png" alt=""><span class="tl"><b>@triskatearea</b><small>TriSkateArea${n?` · ${n} post${n==='1'?'':'s'}`:''}</small></span>`}}
+// ---- TriSkateArea artwork in its popups: a hero at the top of a TSA spot, a banner on a TSA post shown inside another spot
+const TSA_IG='https://www.instagram.com/triskatearea/',TSA_ALT='TriSkateArea artwork: spotting stairs and the I-95 shield through binoculars';
+const igB2=igBlock;igBlock=function(a,own){let h=igB2(a,own);try{const o='<div class="igp">';if(a&&a.ac==='tsa'&&!own&&h.startsWith(o))h=`<div class="igp tsa"><div class="tsaban" role="img" aria-label="${TSA_ALT}"></div>`+h.slice(o.length)}catch(e){}return h};
+function tsaHero(){const side=document.getElementById('side');if(!side||side.querySelector('.tsahero'))return;
+  const d=document.createElement('div');d.className='tsahero';d.setAttribute('role','img');d.setAttribute('aria-label',TSA_ALT);
+  d.innerHTML=`<a href="${TSA_IG}" target="_blank" rel="noopener"><img src="ic/tsa.png" alt="" width="22" height="22">@triskatearea</a>`;
+  const x=side.querySelector('.x');if(x)x.after(d);else side.prepend(d)}
+const op=window.open;window.open=function(s){const o=op.apply(this,arguments);try{if(s&&typeof s==='object'&&s.k==='i'&&s.ac==='tsa')tsaHero()}catch(e){console.warn('tsa hero',e)}return o};
+// second piece (brick ledge + stairs): the @triskatearea header of the Needs-a-location list
+const VW=document.getElementById('vids');
+if(VW)new MutationObserver(()=>VW.querySelectorAll('.ignl .acct:not(.tsa)').forEach(el=>{if(/^@triskatearea\b/.test(el.textContent.trim()))el.classList.add('tsa')})).observe(VW,{childList:true});
+// ---- the subtitle and the map attribution name the Crust Quest source
+const ac=map.attributionControl,ak=ac&&ac._attributions&&Object.keys(ac._attributions).find(t=>t.startsWith('Pins: yours'));
+if(ak&&!/Crust Quest/.test(ak)){ac.removeAttribution(ak);ac.addAttribution(ak.replace('Pins: yours','Pins: yours · Crust Quest (@crust.quest)'))}
+const t0=setInterval(()=>{if(!ALL.length)return;clearInterval(t0);const sub=document.getElementById('sub'),n=ALL.filter(s=>s.posted).length;
+  if(sub&&n&&!/Crust Quest/.test(sub.textContent))sub.textContent=sub.textContent.replace(/ with photos\)/,` with photos, ${n.toLocaleString()} posted on Crust Quest)`)},150);
+if(ALL.length){controls();apply()}
+})();
+</script>
+<!-- ===== /Crust Quest branding ===== -->
+<!-- ===== What's new: what each build added (site file new.json, written by scripts/whats_new.py) ===== -->
+<style>
+.nw-row{margin:-2px 0 8px}
+#nwb .rf-n:empty{display:none}
+#nws{position:absolute;right:10px;top:10px;bottom:10px;width:min(400px,calc(100% - 20px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;z-index:1050;overflow-y:auto;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.45);display:none}
+#nws.open{display:block}
+#nws h2{font:700 19px/1.2 var(--display);text-transform:uppercase;margin:0 32px 4px 0}
+#nws .x{position:absolute;right:10px;top:8px;background:none;border:0;color:var(--ink);font-size:22px;cursor:pointer;line-height:1}
+.nw-b{margin:14px 0 4px;font:700 13px var(--body);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.nw-b small{font-weight:500;color:var(--muted);font-size:11.5px;text-align:right}
+.nw-b.unseen::after{content:'';flex:none}
+.nw-t{display:inline-block;font:800 9.5px var(--body);letter-spacing:.4px;text-transform:uppercase;border-radius:3px;padding:1px 5px;margin-right:6px;vertical-align:1px;background:var(--line);color:var(--ink)}
+.nw-t.pin{background:var(--mine);color:#111}.nw-t.renamed{background:var(--muted);color:var(--bg)}.nw-t.post,.nw-t.placed{background:var(--found);color:var(--bg)}.nw-t.moved{background:var(--muted);color:var(--bg)}
+.nw-it.gone{opacity:.45;cursor:default}
+#nwt{position:absolute;left:50%;transform:translateX(-50%);bottom:26px;z-index:1060;background:var(--panel);color:var(--ink);border:1px solid var(--found);border-radius:999px;padding:7px 8px 7px 14px;font:600 13px var(--body);box-shadow:0 4px 18px rgba(0,0,0,.4);display:none;align-items:center;gap:10px;max-width:calc(100% - 30px)}
+#nwt.on{display:flex}#nwt button{font:700 12px var(--body);border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:3px 10px;cursor:pointer}
+@media (max-width:640px){#nws{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:12px 12px 0 0;max-height:80%;z-index:1250}}
+</style>
+<div id="nws" role="dialog" aria-label="What's new"></div>
+<div id="nwt" role="status"></div>
+<script>
+(()=>{
+const LS='cqNewSeen',T={pin:'New pin',renamed:'Renamed',moved:'Moved',placed:'Placed',post:'New post',spot:'New spot'},SN={k:'Sk8spots',x:'Spotsesh',r:'ShredSpots',f:'findskatespots',l:'Loke',j:"Joe's",s:'Skate Seeker',g:'NJ Grind',w:'Four Wheels Rolling',q:'Quartersnacks',i:'Instagram',b:'spot.book'};   // + every source in data.json 'src' (applySrcReg)
+let NW=null,IDX=null,ONLYNW=null;
+const seen=()=>{try{return localStorage.getItem(LS)||''}catch(e){return ''}};
+const setSeen=id=>{try{localStorage.setItem(LS,id)}catch(e){}};
+const kOf=t=>t.k+'|'+t.n+'|'+t.la+'|'+t.lo;
+function find(t){if(!IDX||IDX.n!==ALL.length){IDX=new Map();IDX.n=ALL.length;for(const s of ALL)IDX.set(kOf(s),s)}return IDX.get(kOf(t))}
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+function counts(n){const o=[];if(n.pin)o.push(plural(n.pin,'new pin'));if(n.renamed)o.push(n.renamed+' renamed');if(n.moved)o.push(n.moved+' moved');if(n.placed)o.push(plural(n.placed,'post')+' placed');if(n.post)o.push(plural(n.post,'new post'));if(n.spot)o.push(plural(n.spot,'new spot'));return o.join(' · ')}
+function unseen(){const s=seen();return NW?NW.builds.filter(b=>!s||b.id>s):[]}
+function badge(){const b=document.getElementById('nwb');if(!b||!NW)return;const u=unseen(),n=u.reduce((a,b)=>a+b.items.length,0);b.querySelector('.rf-n').textContent=n?n.toLocaleString():'';b.title=n?n+' new since you last looked':'What each update added'}
+function show(s){
+  try{if(!ok(s)){state.src.add(s.k);if(s.posted)state.src.add('c');if(s.k==='i'&&typeof IGX!=='undefined')IGX.delete(s.ac);
+    if(!ok(s)){state.tags.clear();state.flags.clear();state.q='';if('town' in state)state.town=null;const q=document.getElementById('q');if(q)q.value=''}
+    controls();apply()}}catch(e){}
+  map.setView([s.la,s.lo],Math.max(map.getZoom(),16));open(s)}
+function render(){const P=document.getElementById('nws');if(!P||!NW)return;const s0=seen();
+  const body=NW.builds.map((b,bi)=>{const un=!s0||b.id>s0;
+    const rows=b.items.map((it,ii)=>{const s=find(it.to);const src=it.t==='spot'&&it.src?(SN[it.src]||(typeof SRCREG!=='undefined'&&SRCREG[it.src]&&SRCREG[it.src].label)||it.src)+' · ':'';
+      return `<div class="rf-row nw-it${s?'':' gone'}" data-b="${bi}" data-i="${ii}"${s?' tabindex="0" role="button" data-kb':' title="Not on the map under this name any more (renamed, moved or merged since)"'}><span class="nw-t ${it.t}">${T[it.t]||it.t}</span><b>${esc(it.txt||'')}</b><br><span>${esc(src+(it.sub||''))}</span></div>`}).join('');
+    return `<div class="nw-b">${esc(b.label)}${un?' <span class="rf-badge" style="margin-left:4px">New</span>':''}<small>${esc(counts(b.n||{}))}</small></div>${rows}${b.more?`<div class="m">+${b.more} more</div>`:''}`}).join('');
+  let rf='';try{const ov=typeof RF!=='undefined'&&RF.OV,np=ov&&ov.pins?ov.pins.length:0,nt=ov&&ov.touched?ov.touched.filter(s=>s.k==='m').length:0;   // what ↻ Refresh found in this browser
+    if(np||nt)rf=`<div class="rf-card">↻ Refresh found <b>${np.toLocaleString()}</b> new spot${np===1?'':'s'} in this browser${nt?` and added to ${nt.toLocaleString()} of your pins`:''}. <button class="chip" id="nwrf" style="margin-left:4px">Open Refresh</button></div>`}catch(e){}
+  P.innerHTML=`<button class="x" aria-label="Close">×</button><h2>What's new</h2><div class="m">What each update of the map added: your new pins, Instagram posts that found their spot, and spots new from the other sources. Tap one to open it.</div>
+    <div class="row" style="margin-top:8px"><button class="chip" id="nwonly" aria-pressed="${!!ONLYNW}">Show only these on the map</button></div>${rf}${body||'<div class="m" style="margin-top:12px">Nothing new yet.</div>'}`;
+  const rb=P.querySelector('#nwrf');if(rb)rb.onclick=()=>{P.classList.remove('open');const b=document.getElementById('rfb');if(b)b.click()};
+  P.querySelector('.x').onclick=()=>{TOP=0;P.classList.remove('open')};
+  P.querySelector('#nwonly').onclick=()=>{if(ONLYNW){ONLYNW=null}else{ONLYNW=new Set();NW.builds.forEach(b=>b.items.forEach(it=>{const s=find(it.to);if(s){ONLYNW.add(s);state.src.add(s.k);if(s.k==='i'&&typeof IGX!=='undefined')IGX.delete(s.ac)}}))}controls();apply();render()};
+  P.querySelectorAll('.nw-it').forEach(el=>el.onclick=()=>{const it=NW.builds[+el.dataset.b].items[+el.dataset.i],s=find(it.to);if(!s)return;TOP=P.scrollTop;P.classList.remove('open');show(s)})}
+let TOP=0;   // the list's scroll position: tapping a row opens the spot (the list steps aside); "What's new" brings it back where it was
+function openP(){const P=document.getElementById('nws');if(!P)return;document.getElementById('rfs')?.classList.remove('open');const side=document.getElementById('side');if(side)side.classList.remove('open');render();P.classList.add('open');P.scrollTop=TOP;if(NW&&NW.builds[0])setSeen(NW.builds[0].id);badge();toast(false)}
+function toast(on,n,back){const t=document.getElementById('nwt');if(!t)return;if(!on){t.classList.remove('on');return}
+  t.innerHTML=`<span>✦ ${n.toLocaleString()} new ${back?'since your last visit':'in the latest update'}</span><button type="button" id="nwts">Show</button><button type="button" id="nwtx" aria-label="Dismiss">×</button>`;t.classList.add('on');
+  t.querySelector('#nwts').onclick=openP;t.querySelector('#nwtx').onclick=()=>{toast(false);if(NW&&NW.builds[0])setSeen(NW.builds[0].id);badge()};setTimeout(()=>toast(false),15000)}
+function wire(){const sub=document.getElementById('sub');if(!sub||document.getElementById('nwb'))return;
+  sub.insertAdjacentHTML('afterend','<div class="row nw-row"><button type="button" class="rf-btn" id="nwb" aria-haspopup="dialog">✦ What\'s new <span class="rf-n"></span></button></div>');
+  document.getElementById('nwb').onclick=openP}
+const ok1=ok;ok=function(s){if(ONLYNW&&!ONLYNW.has(s))return false;return ok1(s)};
+const ap1=apply;apply=function(){const r=ap1.apply(this,arguments);   // the Filters tab says when the map shows only What's new spots, with a way back
+  try{const d=ONLYNW&&document.querySelector('#res div');if(d){d.insertAdjacentHTML('beforeend',' · only What\'s new <button type="button" class="chip" id="nwoff" style="margin-left:4px">Show all</button>');document.getElementById('nwoff').onclick=()=>{ONLYNW=null;controls();apply();render()}}}catch(e){}
+  return r};
+document.getElementById('rfb')?.addEventListener('click',()=>{const P=document.getElementById('nws');if(P&&P.classList.contains('open')){TOP=P.scrollTop;P.classList.remove('open')}});   // ↻ Refresh opens in the same place
+const t0=setInterval(()=>{if(!ALL.length)return;clearInterval(t0);wire();
+  fetch('new.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.builds)return;NW=j;badge();
+    const u=unseen(),n=u.reduce((a,b)=>a+b.items.length,0);if(n&&!location.hash)toast(true,n,!!seen())}).catch(()=>{})},200);
+window.cqNew={open:openP,data:()=>NW};
+})();
+</script>
+<!-- ===== /What's new ===== -->
+<!-- ===== UI fixes (Dec 7 review, qa/ui_review): close buttons in reach, Esc, keyboard rows, phone sheet + pin, toast, AA tag colours ===== -->
+<style id="cq-uifix">
+/* close buttons stay in reach while a long panel scrolls (they scrolled away with the content) */
+#side>.x,#vids>.x,#rfs>.x,#nws>.x{position:sticky;top:6px;display:block;margin:-6px -6px -22px auto;z-index:5;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#nws>.x{width:28px;height:28px;font:700 15px var(--body);background:var(--line)}
+@media (pointer:coarse){#side>.x,#vids>.x,#rfs>.x,#nws>.x{width:40px;height:40px;font-size:20px;margin:-8px -8px -32px auto}#side h2,#rfs h2,#nws h2{margin-right:44px}}
+/* the video index search stays on screen while its list scrolls */
+#vids>#vq{position:sticky;top:6px;z-index:4;max-width:min(520px,calc(100% - 56px))!important}
+/* search results now sit right under the search box */
+#pf>#res{margin:-2px 0 10px}
+[data-kb]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* phones: say that the spots are loading (the subtitle that says it is hidden on phones) */
+@media (max-width:640px){#ctl .sub[data-loading]{display:block;margin:0 0 6px}}
+/* What's new toast: as wide as its text (left:50% squeezed it to half the screen) and, on phones, clear of the tab bar */
+#nwt{width:max-content}
+@media (max-width:640px){#nwt{top:10px;bottom:auto}}
+/* desktop: the zoom buttons sit in the bottom-right corner (they floated left, under the filter panel) and the attribution
+   line wraps instead of running under the panel */
+.leaflet-right .leaflet-control{float:right}
+@media (min-width:641px){.leaflet-control-attribution{max-width:calc(100vw - 400px)}}
+/* WCAG AA text colours for the coloured tags and labels (the borders keep the pin colours) */
+:root{--tx-gone:#ef6b67;--tx-fence:#c08ad6;--tx-knob:#e67e22;--tx-found:var(--found);--tx-loke:var(--loke);--tx-mine:var(--mine);--tx-sesh:var(--sesh);--tx-wn:var(--wn);--tx-wu:var(--wu)}
+:root[data-theme="day"],:root[data-theme="zine"]{--tx-gone:#b3261e;--tx-fence:#7d3c98;--tx-knob:#a5520f;--tx-found:#1e7b3e;--tx-loke:#8a5a00;--tx-mine:#b3401f;--tx-sesh:#3f7323;--tx-wn:#05705e;--tx-wu:#a34f00}
+.tag[style*="color:#d64541"]{color:var(--tx-gone)!important}.tag[style*="color:#9b59b6"]{color:var(--tx-fence)!important}.tag[style*="color:#e67e22"]{color:var(--tx-knob)!important}
+.tag[style*="color:var(--found)"]{color:var(--tx-found)!important}.tag[style*="color:var(--sesh)"]{color:var(--tx-sesh)!important}
+.tag[style*="color:var(--loke)"],#plan .tm,#plan .sum[style*="var(--loke)"]{color:var(--tx-loke)!important}
+.tag[style*="color:var(--mine)"],#vl a[style*="var(--mine)"]{color:var(--tx-mine)!important}
+.wg[style*="--wn"]>.wh{color:var(--tx-wn)}.wg[style*="--wu"]>.wh{color:var(--tx-wu)}
+:root[data-theme="day"] :is(.rf-badge,.rf-n,.nw-t.post,.nw-t.placed),:root[data-theme="zine"] :is(.rf-badge,.rf-n,.nw-t.post,.nw-t.placed){background:var(--tx-found)}
+</style>
+<script>
+(()=>{
+// Esc closes the topmost panel (photo, Videos / Still hunting / Needs a location sheet, What's new, Refresh, spot panel);
+// Enter / Space open the list rows that are plain divs (search results, plan stops, What's new rows)
+addEventListener('keydown',e=>{const t=e.target||{};
+  if(e.key==='Escape'){if(e.defaultPrevented||t.id==='townq'||t.id==='q')return;const pk=document.getElementById('igpick');if(pk&&pk.style.display==='block')return;
+    const $=id=>document.getElementById(id),lb=$('lb'),vw=$('vids'),nws=$('nws'),rfs=$('rfs'),side=$('side');
+    if(lb&&lb.classList.contains('open'))lb.classList.remove('open');
+    else if(vw&&vw.style.display==='block'){const x=vw.querySelector('.x');if(x)x.click();else vw.style.display='none'}
+    else if(nws&&nws.classList.contains('open')){const x=nws.querySelector('.x');if(x)x.click();else nws.classList.remove('open')}
+    else if(rfs&&rfs.classList.contains('open'))rfs.classList.remove('open');
+    else if(side&&side.classList.contains('open'))side.classList.remove('open');
+    else return;
+    e.preventDefault()}
+  else if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('[data-kb]')){e.preventDefault();t.click()}});
+// Phones: the spot panel covers the top 62% of the screen. Fold the filter sheet and slide the map so the spot's pin shows in
+// the strip of map left between the panel and the folded sheet (it sat hidden under the panel, with the sheet open under that)
+const PH=matchMedia('(max-width:640px)'),op=window.open;
+window.open=function(s){const r=op.apply(this,arguments);
+  try{if(s&&typeof s==='object'&&s.la!=null&&PH.matches){const c=document.getElementById('ctl'),side=document.getElementById('side');if(c)c.classList.add('min');
+    setTimeout(()=>{if(!side||!side.classList.contains('open'))return;const sb=side.getBoundingClientRect().bottom,ct=c?c.getBoundingClientRect().top:innerHeight,p=map.latLngToContainerPoint([s.la,s.lo]);
+      if(ct-sb>30&&(p.y<sb+8||p.y>ct-8))map.panBy([0,Math.round(p.y-(sb+ct)/2)])},320)}}catch(e){}
+  return r};
+})();
+</script>
+<!-- ===== /UI fixes ===== -->
+</body>
+</html>
