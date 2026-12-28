@@ -534,13 +534,10 @@ function cullG(G){if(!G||!G.all||!G.vis)return;const v=map.getBounds().pad(.3);
   for(const o of G.all){const on=G.vis.hasLayer(o.l);
     if(v.intersects(o.b)){if(!on){o.l.setStyle(G.sty(o.l.feature));G.vis.addLayer(o.l)}}else if(on)G.vis.removeLayer(o.l)}}
 fetch('counties.json').then(r=>r.json()).then(t=>{ctyLayers=['c','y'].map(o=>{const G={all:[],sty:ctyStyle};
-  L.geoJSON(topojson.feature(t,t.objects[o]),{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty',onEachFeature:(f,l)=>G.all.push({l,b:l.getBounds()})});
+  L.geoJSON((t.objects?topojson.feature(t,t.objects[o]):t[o]),{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty',onEachFeature:(f,l)=>G.all.push({l,b:l.getBounds()})});
   G.vis=L.geoJSON(null,{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty'}).addTo(map);CTYG.push(G);cullG(G);return G.vis})});
-// Dec 17: counties.json is the eastern US only, so the 19 western states sat flat (state colour) at overview zoom and only got
-// county detail at z>=8. west_counties.json (dissolved western counties, same {n,s,c} schema) colours the whole US at overview.
-fetch('west_counties.json').then(r=>r.ok?r.json():null).then(t=>{if(!t||!t.objects||!t.objects.c)return;const G={all:[],sty:ctyStyle};
-  L.geoJSON(topojson.feature(t,t.objects.c),{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty',onEachFeature:(f,l)=>G.all.push({l,b:l.getBounds()})});
-  G.vis=L.geoJSON(null,{style:ctyStyle,interactive:false,renderer:ctyRend,pane:'pcounty'}).addTo(map);CTYG.push(G);cullG(G)}).catch(()=>{});
+// Dec 28: east + west US counties fused into one counties.json ({c:FeatureCollection all 3,323 US+Maritime counties, y:cities}).
+// west_counties.json retired - the whole US is one county layer now, loaded in a single fetch above.
 // lazy per-state town files: load when the view meets a state's bbox at z>=8; drop far-away states from the map (kept in memory)
 function townsNeeded(){if(!TIDX)return;const z=map.getZoom(),v=map.getBounds(),near=v.pad(.6);
   for(const st in TIDX.s){const b=TIDX.s[st].b,bb=L.latLngBounds([b[1],b[0]],[b[3],b[2]]),T=TST[st];
