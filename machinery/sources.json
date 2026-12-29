@@ -1,0 +1,14 @@
+{
+ "_about": "THE list of spot sources (Dec 8, the user: 'we should always be incorporating all sources'). Every script and the page read their source names, colours and matching settings from here (scripts/sources_registry.py); generic/sources.json adds the generic ones (spot.book, any future app or site) with the same fields. Fields: label (short), full (the page's chip/legend name), css (colour variable on the page; generic sources give c instead), credit (map attribution), alias (search words), cite (regex: a note of yours that names this source), cite_r (km a citing note reaches), mult (the build's distance multiplier: hand-placed approximate pins), page_mult (the page's matcher for dropped files), approx_r (km: approximate markers that may sit off the spot), crowd (anyone can add a spot, so one spot can be in it twice), prio (whose name leads a merged spot, lower first).",
+ "j": {"label": "Joe's", "full": "Joe's Skate Spots", "css": "joe", "credit": "Joe's Skate Spots (@joesskatespots)", "alias": "joes joe joesskatespots", "cite": "\\bjoe'?s\\b|joesskatespots|joe ?s ?skate", "cite_r": 0.2, "mult": 2.0, "page_mult": 2, "approx_r": 0.8, "prio": 7},
+ "s": {"label": "Skate Seeker", "full": "Skate Seeker", "css": "ss", "credit": "Skate Seeker", "alias": "skateseeker", "cite": "skate ?seeker", "crowd": true, "prio": 2},
+ "l": {"label": "Loke", "full": "Loke", "css": "loke", "credit": "Loke", "alias": "loke", "cite": "\\bloke\\b", "crowd": true, "prio": 6},
+ "x": {"label": "Spotsesh", "full": "Spotsesh", "css": "sesh", "credit": "Spotsesh", "alias": "spotsesh", "cite": "spot ?sesh", "crowd": true, "prio": 8},
+ "g": {"label": "NJ Grind", "full": "NJ Grind", "css": "njg", "credit": "NJ Grind", "alias": "njgrind", "cite": "nj ?grind", "cite_r": 0.25, "prio": 5},
+ "f": {"label": "findskatespots", "full": "findskatespots", "css": "fss", "credit": "findskatespots", "alias": "findskatespots fss", "cite": "find ?skate ?spots", "prio": 1},
+ "k": {"label": "Sk8spots", "full": "Sk8spots", "css": "sk8", "credit": "Sk8spots", "alias": "sk8spots", "cite": "sk8 ?spots?", "cite_r": 0.12, "crowd": true, "prio": 9},
+ "w": {"label": "Four Wheels Rolling", "full": "Four Wheels Rolling", "css": "fwr", "credit": "Four Wheels Rolling", "alias": "fourwheelsrolling fwr", "cite": "four ?wheels ?rolling|fourwheelsrolling", "prio": 3},
+ "q": {"label": "Quartersnacks", "full": "Quartersnacks", "css": "qs", "credit": "Quartersnacks", "alias": "quartersnacks", "cite": "quarter ?snacks", "approx_r": 0.8, "prio": 0},
+ "r": {"label": "ShredSpots", "full": "ShredSpots", "css": "shred", "credit": "ShredSpots", "alias": "shredspots", "cite": "shred ?spots", "crowd": true, "prio": 4},
+ "i": {"label": "Instagram", "full": "Instagram", "css": "ig", "credit": "Instagram spot accounts", "alias": "instagram ig", "page_mult": 2.5, "approx_r": 0.8, "prio": 10}
+}
