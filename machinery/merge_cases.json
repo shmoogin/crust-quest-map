@@ -1,144 +1,26 @@
 {
-"must_merge": [
-[
-{
-"k": "f",
-"n": "^Princeton University - 10 Stair Rail$"
-},
-{
-"k": "x",
-"n": "^\\s*10 stair rail\\s*$",
-"near": [
-40.344,
--74.6598
-]
-}
-],
-[
-{
-"k": "m",
-"n": "^4 Block Spelman Hall"
-},
-{
-"k": "x",
-"n": "^\\s*4 block\\s*$",
-"near": [
-40.3444,
--74.6592
-]
-}
-],
-[
-{
-"k": "k",
-"n": "ps 199 bleachers"
-},
-{
-"k": "x",
-"n": "^\\s*3 seats\\s*$",
-"near": [
-40.6163,
--73.9629
-]
-}
-],
-[
-{
-"k": "k",
-"n": "^ave o spot"
-},
-{
-"k": "x",
-"n": "^\\s*street ramp\\s*$",
-"near": [
-40.613,
--73.9619
-]
-}
-],
-[
-{
-"k": "m",
-"n": "^Formed Barrier DIY · Queens, NY"
-},
-{
-"k": "j",
-"n": "^Cemented Jersey Barrier$",
-"near": [
-40.7332,
--73.8663
-]
-}
-],
-[
-{
-"k": "m",
-"n": "^4 Block Bar Beach"
-},
-{
-"k": "w",
-"n": "^Bar Beach 4 Block"
-}
-],
-[
-{
-"k": "m",
-"n": "^Weird Banks and Angle Iron Ledge"
-},
-{
-"k": "j",
-"n": "^Steep Banks \\+ Ledge"
-}
-]
-],
-"must_not_merge": [
-[
-{
-"k": "m",
-"n": "^Formed Barrier DIY · Queens, NY"
-},
-{
-"k": "l",
-"n": "^Long Island Expressway Hill$"
-}
-],
-[
-{
-"k": "m",
-"n": "^4 Block Spelman Hall"
-},
-{
-"k": "f",
-"n": "^Princeton University - 10 Stair Rail$"
-}
-],
-[
-{
-"k": "m",
-"n": "^4 Block Spelman Hall"
-},
-{
-"k": "x",
-"n": "^\\s*10 stair rail\\s*$",
-"near": [
-40.344,
--74.6598
-]
-}
-],
-[
-{
-"k": "f",
-"n": "^Princeton University - Marx Hall 10 Stair Rail$"
-},
-{
-"k": "f",
-"n": "^Princeton University - 10 Stair Rail$",
-"near": [
-40.3441,
--74.6598
-]
-}
-]
-]
+ "must_merge": [
+  [{"k":"f","n":"^Princeton University - 10 Stair Rail$"}, {"k":"x","n":"^\\s*10 stair rail\\s*$","near":[40.344, -74.6598]}],
+  [{"k":"m","n":"^4 Block Spelman Hall"}, {"k":"x","n":"^\\s*4 block\\s*$","near":[40.3444, -74.6592]}],
+  [{"k":"k","n":"ps 199 bleachers"}, {"k":"x","n":"^\\s*3 seats\\s*$","near":[40.6163, -73.9629]}],
+  [{"k":"k","n":"^ave o spot"}, {"k":"x","n":"^\\s*street ramp\\s*$","near":[40.613, -73.9619]}],
+  [{"k":"m","n":"^Formed Barrier DIY \u00b7 Queens, NY"}, {"k":"j","n":"^Cemented Jersey Barrier$","near":[40.7332, -73.8663]}],
+  [{"k":"m","n":"^4 Block Bar Beach"}, {"k":"w","n":"^Bar Beach 4 Block"}],
+  [{"k":"m","n":"^Weird Banks and Angle Iron Ledge"}, {"k":"j","n":"^Steep Banks \\+ Ledge"}],
+  [{"k":"m","n":"^Ollie-up Pyramids King School$"}, {"k":"s","n":"MLK JR Banks","near":[40.4547, -80.005]}],
+  [{"k":"m","n":"^Ollie-up Pyramids King School$"}, {"k":"f","n":"MLK Jr Elementary School - 11 Stair Rail","near":[40.4547, -80.005]}],
+  [{"k":"m","n":"^Ollie-up Pyramids King School$"}, {"k":"x","n":"^MLK school$","near":[40.4547, -80.005]}],
+  [{"k":"m","n":"^Outledges Children.s Museum$"}, {"k":"i","n":"Children.s museum spots a bust"}],
+  [{"k":"m","n":"^Roslyn Banks$","near":[40.7896, -73.6437]}, {"k":"s","n":"Roslyn Banks - Long Island","near":[40.7896, -73.6437]}],
+  [{"k":"m","n":"^Roslyn Banks$","near":[40.7896, -73.6437]}, {"k":"f","n":"Roslyn Station - Manny Pads","near":[40.7896, -73.6437]}],
+  [{"k":"m","n":"^Ride-On Wave Ledges and Tracks High Line$"}, {"k":"l","n":"Highline Hudson","near":[40.7528, -74.0023]}],
+  [{"k":"m","n":"^Ride-On Wave Ledges and Tracks High Line$"}, {"k":"s","n":"Highline banked ledge","near":[40.7528, -74.0023]}]
+ ],
+ "must_not_merge": [
+  [{"k":"m","n":"^Formed Barrier DIY \u00b7 Queens, NY"}, {"k":"l","n":"^Long Island Expressway Hill$"}],
+  [{"k":"m","n":"^4 Block Spelman Hall"}, {"k":"f","n":"^Princeton University - 10 Stair Rail$"}],
+  [{"k":"m","n":"^4 Block Spelman Hall"}, {"k":"x","n":"^\\s*10 stair rail\\s*$","near":[40.344, -74.6598]}],
+  [{"k":"f","n":"^Princeton University - Marx Hall 10 Stair Rail$"}, {"k":"f","n":"^Princeton University - 10 Stair Rail$","near":[40.3441, -74.6598]}],
+  [{"k":"m","n":"^Roslyn Banks$","near":[40.7896, -73.6437]}, {"k":"w","n":"Roslyn Saving Banks","near":[40.669, -73.5235]}]
+ ]
 }
