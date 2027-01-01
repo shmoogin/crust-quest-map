@@ -4,12 +4,12 @@
   [{"k":"m","n":"^4 Block Spelman Hall"}, {"k":"x","n":"^\\s*4 block\\s*$","near":[40.3444,-74.6592]}],
   [{"k":"k","n":"ps 199 bleachers"}, {"k":"x","n":"^\\s*3 seats\\s*$","near":[40.6163,-73.9629]}],
   [{"k":"k","n":"^ave o spot"}, {"k":"x","n":"^\\s*street ramp\\s*$","near":[40.6130,-73.9619]}],
-  [{"k":"m","n":"^Formed Barrier DIY · Borough of Queens"}, {"k":"j","n":"^Cemented Jersey Barrier$","near":[40.7332,-73.8663]}],
+  [{"k":"m","n":"^Formed Barrier DIY · Queens, NY"}, {"k":"j","n":"^Cemented Jersey Barrier$","near":[40.7332,-73.8663]}],
   [{"k":"m","n":"^4 Block Bar Beach"}, {"k":"w","n":"^Bar Beach 4 Block"}],
   [{"k":"m","n":"^Weird Banks and Angle Iron Ledge"}, {"k":"j","n":"^Steep Banks \\+ Ledge"}]
  ],
  "must_not_merge": [
-  [{"k":"m","n":"^Formed Barrier DIY · Borough of Queens"}, {"k":"l","n":"^Long Island Expressway Hill$"}],
+  [{"k":"m","n":"^Formed Barrier DIY · Queens, NY"}, {"k":"l","n":"^Long Island Expressway Hill$"}],
   [{"k":"m","n":"^4 Block Spelman Hall"}, {"k":"f","n":"^Princeton University - 10 Stair Rail$"}],
   [{"k":"m","n":"^4 Block Spelman Hall"}, {"k":"x","n":"^\\s*10 stair rail\\s*$","near":[40.3440,-74.6598]}]
  ]
