@@ -16,10 +16,22 @@ def km(a,b,c,d): return math.hypot((a-c)*111,(b-d)*85)
 def load_data():
     return json.load(open(DATA))
 
+import re as _re
 def is_park(name, stype):
     s=(str(stype or '')+' '+str(name or '')).lower()
     if 'diy' in s: return False
-    return any(w in s for w in ('skatepark','skate park','pumptrack','pump track','bmx','skate shop',' shop'))
+    return any(w in s for w in ('skatepark','skate park','skateboard park','skateboarding park',
+        'pumptrack','pump track','bmx','skate shop',' shop','skate spot park'))
+
+_JUNK={'test','testt','tests','testing','tested','asdf','asdf','qwerty','aaa','abc','xxx',
+       'new spot','untitled','none','null','na','n/a','spot','skate spot','idk','lol','hi','hello','o','u'}
+def is_junk(name):
+    n=_re.sub(r'\s+',' ',str(name or '').strip().lower())
+    if len(n)<=2: return True                      # single/double char or empty
+    if n in _JUNK: return True
+    if _re.fullmatch(r'test\s*\d*|test+|spot\s*\d+|[^a-z0-9]+|(.)\1{2,}', n): return True
+    if not _re.search(r'[a-z0-9]', n): return True  # only punctuation/emoji
+    return False
 
 def build_grid(allspots):
     import collections
@@ -48,6 +60,7 @@ def refresh_sk8(D, src='https://sk8spots-b8769.firebaseio.com/spots.json'):
         if la is None or lo is None or (abs(la)<0.01 and abs(lo)<0.01): bad+=1; continue
         la,lo=float(la),float(lo)
         if is_park(v.get('spotName'),v.get('spotType')): parks+=1; continue
+        if is_junk(v.get('spotName')): bad+=1; continue
         if near_any(g,la,lo): dup+=1; continue
         ent={'k':'k','n':v.get('spotName') or 'Sk8spots spot','la':round(la,6),'lo':round(lo,6),
              'a':v.get('spotLocation') or '','d':v.get('spotDescription') or '','tg':['Other'],
@@ -64,6 +77,7 @@ def refresh_shred(D, path):
     new=parks=dup=bad=0; added=[]
     for it in items:
         if str(it.get('spotType'))=='skatepark' or is_park(it.get('name'),it.get('spotType')): parks+=1; continue
+        if is_junk(it.get('name')): bad+=1; continue
         la,lo=it.get('lat'),it.get('lng')
         if la is None or lo is None or (abs(la)<0.01 and abs(lo)<0.01): bad+=1; continue
         la,lo=float(la),float(lo)
@@ -77,17 +91,40 @@ def refresh_shred(D, path):
         D['others'].append(ent); g[(round(la,2),round(lo,2))].append((la,lo)); new+=1; added.append(ent['n'])
     return {'source':'shredspots','items':len(items),'new':new,'curated_parks':parks,'dup':dup,'bad_coords':bad,'added':added[:20]}
 
+def refresh_sesh(D, path):
+    """Spotsesh: ingest the user's global export (spots.json). Drop HIDDEN (curation rule) + skateparks +
+    bad coords; region-wide 50m diff; append new street spots as x-spots with remote photos."""
+    S=json.load(open(path)); items=S if isinstance(S,list) else list(S.values())
+    allspots=D['mine']+D['others']; g=build_grid(allspots)
+    new=parks=dup=bad=hid=0; added=[]
+    for it in items:
+        if it.get('hidden'): hid+=1; continue
+        if is_park(it.get('name'),it.get('spot_type')): parks+=1; continue
+        if is_junk(it.get('name')): bad+=1; continue
+        la,lo=it.get('latitude'),it.get('longitude')
+        if la is None or lo is None or (abs(la)<0.01 and abs(lo)<0.01): bad+=1; continue
+        la,lo=float(la),float(lo)
+        if near_any(g,la,lo): dup+=1; continue
+        ent={'k':'x','n':it.get('name') or 'Spotsesh spot','la':round(la,6),'lo':round(lo,6),
+             'a':it.get('spot_location') or '','d':it.get('description') or '','tg':[it.get('spot_type')] if it.get('spot_type') else ['Other'],
+             'fl':['New'],'u':f'https://spotsesh.com/spot/{it.get("id")}' if it.get('id') else '',
+             'ph':[{'ru':u} for u in (it.get('photo_urls') or []) if isinstance(u,str) and u.startswith('http')][:6]}
+        D['others'].append(ent); g[(round(la,2),round(lo,2))].append((la,lo)); new+=1; added.append(ent['n'])
+    return {'source':'spotsesh','items':len(items),'new':new,'curated_parks':parks,'hidden_dropped':hid,'dup':dup,'bad_coords':bad,'added':added[:20]}
+
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--only',nargs='*',default=['sk8'])
     ap.add_argument('--sk8',default='https://sk8spots-b8769.firebaseio.com/spots.json')
     ap.add_argument('--shred',default='/mnt/user-data/uploads/shred/shredspots_dataset/spots.json')
+    ap.add_argument('--sesh',default='/mnt/user-data/uploads/global/spots.json')
     ap.add_argument('--apply',action='store_true',help='write data.json (default: dry-run report)')
     a=ap.parse_args()
     D=load_data()
     reports=[]
     if 'sk8' in a.only: reports.append(refresh_sk8(D,a.sk8))
     if 'shred' in a.only: reports.append(refresh_shred(D,a.shred))
+    if 'sesh' in a.only: reports.append(refresh_sesh(D,a.sesh))
     for r in reports:
         print(json.dumps({k:v for k,v in r.items() if k!='added'}))
         print('  sample new:',r.get('added'))
