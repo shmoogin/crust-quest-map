@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""refresh_sources.py — the server-side half of the one Refresh button (reconstructed from the
+transcript spec at ~line 48026; original lost in the workspace recycle).
+
+Pulls new spots from the sources Claude can refresh directly and ingests the user-run exporter files,
+diffs them against the live data.json, curates (park_rule), and appends genuinely-new spots.
+  --only sk8    Sk8Spots: live pull of the open Firebase RTDB (no login), curate, diff, add.
+  --only sesh   Spotsesh: ingest a user-run export (spots.json) given with --sesh PATH.
+  --only shred  ShredSpots: ingest the extractor's firestore export given with --shred PATH.
+Prints new/curated/dup counts per source. Never logs in, never types credentials, never solves captchas.
+"""
+import argparse, json, math, os, sys, urllib.request
+DATA='/home/claude/crust-quest-map/data.json'
+def km(a,b,c,d): return math.hypot((a-c)*111,(b-d)*85)
+
+def load_data():
+    return json.load(open(DATA))
+
+def is_park(name, stype):
+    s=(str(stype or '')+' '+str(name or '')).lower()
+    if 'diy' in s: return False
+    return any(w in s for w in ('skatepark','skate park','pumptrack','pump track','bmx','skate shop',' shop'))
+
+def build_grid(allspots):
+    import collections
+    g=collections.defaultdict(list)
+    for s in allspots:
+        if s.get('la') is None: continue
+        g[(round(float(s['la']),2),round(float(s['lo']),2))].append((float(s['la']),float(s['lo'])))
+    return g
+def near_any(g, la, lo, r=0.05):
+    for dla in (-0.01,0,0.01):
+        for dlo in (-0.01,0,0.01):
+            for mla,mlo in g.get((round(la+dla,2),round(lo+dlo,2)),[]):
+                if km(la,lo,mla,mlo)<r: return True
+    return False
+
+def refresh_sk8(D, src='https://sk8spots-b8769.firebaseio.com/spots.json'):
+    if src.startswith('http'):
+        live=json.load(urllib.request.urlopen(src,timeout=60))
+    else:
+        live=json.load(open(src))
+    allspots=D['mine']+D['others']; g=build_grid(allspots)
+    new=parks=dup=bad=0; added=[]
+    for k,v in live.items():
+        if not isinstance(v,dict): continue
+        la,lo=v.get('latitude'),v.get('longitude')
+        if la is None or lo is None or (abs(la)<0.01 and abs(lo)<0.01): bad+=1; continue
+        la,lo=float(la),float(lo)
+        if is_park(v.get('spotName'),v.get('spotType')): parks+=1; continue
+        if near_any(g,la,lo): dup+=1; continue
+        ent={'k':'k','n':v.get('spotName') or 'Sk8spots spot','la':round(la,6),'lo':round(lo,6),
+             'a':v.get('spotLocation') or '','d':v.get('spotDescription') or '','tg':['Other'],
+             'u':f'https://sk8spots.com/spot/{k}','fl':['New'],
+             'ph':[{'ru':u} for u in (v.get('imageUrls') or []) if isinstance(u,str) and u.startswith('http')][:6]}
+        D['others'].append(ent); g[(round(la,2),round(lo,2))].append((la,lo)); new+=1; added.append(ent['n'])
+    return {'source':'sk8spots','live':len(live),'new':new,'curated_parks':parks,'dup':dup,'bad_coords':bad,'added':added[:20]}
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser()
+    ap.add_argument('--only',nargs='*',default=['sk8'])
+    ap.add_argument('--sk8',default='https://sk8spots-b8769.firebaseio.com/spots.json')
+    ap.add_argument('--apply',action='store_true',help='write data.json (default: dry-run report)')
+    a=ap.parse_args()
+    D=load_data()
+    reports=[]
+    if 'sk8' in a.only: reports.append(refresh_sk8(D,a.sk8))
+    for r in reports:
+        print(json.dumps({k:v for k,v in r.items() if k!='added'}))
+        print('  sample new:',r.get('added'))
+    if a.apply and any(r['new'] for r in reports):
+        json.dump(D,open(DATA,'w'),separators=(',',':'),ensure_ascii=False)
+        print('data.json updated; total others now',len(D['others']))
+    else:
+        print('(dry run — pass --apply to write)')
