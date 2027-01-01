@@ -56,15 +56,38 @@ def refresh_sk8(D, src='https://sk8spots-b8769.firebaseio.com/spots.json'):
         D['others'].append(ent); g[(round(la,2),round(lo,2))].append((la,lo)); new+=1; added.append(ent['n'])
     return {'source':'sk8spots','live':len(live),'new':new,'curated_parks':parks,'dup':dup,'bad_coords':bad,'added':added[:20]}
 
+def refresh_shred(D, path):
+    """ShredSpots: ingest the user's exporter dataset (shredspots_dataset/spots.json), curate
+    (spotType!=skatepark), region-wide 50m diff, append new street spots as r-spots with remote photos."""
+    S=json.load(open(path)); items=S if isinstance(S,list) else list(S.values())
+    allspots=D['mine']+D['others']; g=build_grid(allspots)
+    new=parks=dup=bad=0; added=[]
+    for it in items:
+        if str(it.get('spotType'))=='skatepark' or is_park(it.get('name'),it.get('spotType')): parks+=1; continue
+        la,lo=it.get('lat'),it.get('lng')
+        if la is None or lo is None or (abs(la)<0.01 and abs(lo)<0.01): bad+=1; continue
+        la,lo=float(la),float(lo)
+        if near_any(g,la,lo): dup+=1; continue
+        tg=[t for t in [it.get('obstacle'),it.get('feature'),it.get('stairSet')] if t] or ['Other']
+        addr=it.get('location') or ', '.join(x for x in [it.get('city'),it.get('state'),it.get('country')] if x)
+        ent={'k':'r','n':it.get('name') or 'ShredSpots spot','la':round(la,6),'lo':round(lo,6),
+             'a':addr,'d':it.get('description') or '','tg':tg,'fl':['New'],
+             'u':f'https://shredspots.com/spot/{it.get("id")}' if it.get('id') else '',
+             'ph':[{'ru':u} for u in (it.get('photos') or []) if isinstance(u,str) and u.startswith('http')][:6]}
+        D['others'].append(ent); g[(round(la,2),round(lo,2))].append((la,lo)); new+=1; added.append(ent['n'])
+    return {'source':'shredspots','items':len(items),'new':new,'curated_parks':parks,'dup':dup,'bad_coords':bad,'added':added[:20]}
+
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--only',nargs='*',default=['sk8'])
     ap.add_argument('--sk8',default='https://sk8spots-b8769.firebaseio.com/spots.json')
+    ap.add_argument('--shred',default='/mnt/user-data/uploads/shred/shredspots_dataset/spots.json')
     ap.add_argument('--apply',action='store_true',help='write data.json (default: dry-run report)')
     a=ap.parse_args()
     D=load_data()
     reports=[]
     if 'sk8' in a.only: reports.append(refresh_sk8(D,a.sk8))
+    if 'shred' in a.only: reports.append(refresh_shred(D,a.shred))
     for r in reports:
         print(json.dumps({k:v for k,v in r.items() if k!='added'}))
         print('  sample new:',r.get('added'))
