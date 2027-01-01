@@ -33,6 +33,44 @@ def is_junk(name):
     if not _re.search(r'[a-z0-9]', n): return True  # only punctuation/emoji
     return False
 
+_CANON={'Gap/Stairs','Ledge','Other','Rail','Bank','Manny pad','Curb','Transition',
+        'DIY','Hill','Ditch','Skatepark','Cellar door','Hubba','Drain','Fullpipe'}
+_TGMAP={'stairs':'Gap/Stairs','stair':'Gap/Stairs','gap':'Gap/Stairs','stairset':'Gap/Stairs',
+ 'ledge':'Ledge','ledges':'Ledge','hubba':'Hubba','curb':'Curb','curbs':'Curb',
+ 'manual pad':'Manny pad','manny pad':'Manny pad','manual':'Manny pad','manny':'Manny pad',
+ 'hand rail':'Rail','handrail':'Rail','rail':'Rail','rails':'Rail','pole':'Rail',
+ 'flat rail':'Rail','flat bar':'Rail','flatbar':'Rail',
+ 'bank':'Bank','banks':'Bank','bump':'Bank','pyramid':'Bank','embankment':'Bank',
+ 'ramp':'Transition','quarter pipe':'Transition','quarterpipe':'Transition','mini ramp':'Transition',
+ 'spine':'Transition','bowl':'Transition','transition':'Transition','half pipe':'Transition',
+ 'halfpipe':'Transition','vert':'Transition','mini':'Transition',
+ 'hill':'Hill','ditch':'Ditch','drain':'Drain','diy':'DIY','skatepark':'Skatepark',
+ 'fullpipe':'Fullpipe','full pipe':'Fullpipe','cellar door':'Cellar door','cellar':'Cellar door',
+ 'wall':'Other','wallride':'Other','flat':'Other','flatground':'Other','fun box':'Other',
+ 'funbox':'Other','other':'Other','none':'Other'}
+def _norm_token(x):
+    if isinstance(x,(int,float)): return 'Gap/Stairs'        # stairSet count
+    s=str(x).strip()
+    if not s: return None
+    if s in _CANON: return s
+    low=s.lower()
+    if low.isdigit(): return 'Gap/Stairs'
+    if low in _TGMAP: return _TGMAP[low]
+    if low.title() in _CANON: return low.title()
+    return 'Other'
+def normalize_tg(*vals):
+    """Flatten (obstacle/feature/stairSet may be scalars OR lists) and map to the canonical
+    tag vocabulary index.html expects. Never produces a nested list. Empty -> ['Other']."""
+    out=[]
+    for v in vals:
+        if v in (None,''): continue
+        items=v if isinstance(v,list) else [v]
+        for it in items:
+            c=_norm_token(it)
+            if c and c not in out: out.append(c)
+    non=[t for t in out if t!='Other']
+    return non if non else ['Other']
+
 def build_grid(allspots):
     import collections
     g=collections.defaultdict(list)
@@ -82,7 +120,7 @@ def refresh_shred(D, path):
         if la is None or lo is None or (abs(la)<0.01 and abs(lo)<0.01): bad+=1; continue
         la,lo=float(la),float(lo)
         if near_any(g,la,lo): dup+=1; continue
-        tg=[t for t in [it.get('obstacle'),it.get('feature'),it.get('stairSet')] if t] or ['Other']
+        tg=normalize_tg(it.get('obstacle'),it.get('feature'),it.get('stairSet'))
         addr=it.get('location') or ', '.join(x for x in [it.get('city'),it.get('state'),it.get('country')] if x)
         ent={'k':'r','n':it.get('name') or 'ShredSpots spot','la':round(la,6),'lo':round(lo,6),
              'a':addr,'d':it.get('description') or '','tg':tg,'fl':['New'],
@@ -106,7 +144,7 @@ def refresh_sesh(D, path):
         la,lo=float(la),float(lo)
         if near_any(g,la,lo): dup+=1; continue
         ent={'k':'x','n':it.get('name') or 'Spotsesh spot','la':round(la,6),'lo':round(lo,6),
-             'a':it.get('spot_location') or '','d':it.get('description') or '','tg':[it.get('spot_type')] if it.get('spot_type') else ['Other'],
+             'a':it.get('spot_location') or '','d':it.get('description') or '','tg':normalize_tg(it.get('spot_type')),
              'fl':['New'],'u':f'https://spotsesh.com/spot/{it.get("id")}' if it.get('id') else '',
              'ph':[{'ru':u} for u in (it.get('photo_urls') or []) if isinstance(u,str) and u.startswith('http')][:6]}
         D['others'].append(ent); g[(round(la,2),round(lo,2))].append((la,lo)); new+=1; added.append(ent['n'])
